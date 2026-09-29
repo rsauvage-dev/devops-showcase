@@ -26,9 +26,13 @@ Projet de démonstration de features devOps
 
 #### Outils
 - Terraform -> IaC
-- Kubernetes -> Container orchestration
+- Ansible -> Installation Kubernetes
+- Kubernetes -> Orchestration des containers
 
-### Objectifs / contraintes
+### Contraintes
+
+- Non-dépendance aux services clouds managés. Seul le provisonnement des VM clouds est utilisé
+
+### Objectifs
 
 - Utilisation de l'IaC pour monter aussi bien la plateforme devOps que la plateforme applicative
-- Non-dépendance aux services clouds managés. Seul le provisonnement des VM clouds est utilisé
