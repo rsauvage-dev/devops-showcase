@@ -1,0 +1,29 @@
+app_servers:
+  hosts:
+    app_server_1:
+      ansible_host: 13.60.2.228
+      ansible_user: admin
+      ansible_ssh_private_key_file: ~/.ssh/aws
+    app_server_2:
+      ansible_host: 13.60.2.228
+      ansible_user: admin
+      ansible_ssh_private_key_file: ~/.ssh/aws
+    app_server_3:
+      ansible_host: 13.60.2.228
+      ansible_user: admin
+      ansible_ssh_private_key_file: ~/.ssh/aws
+
+private:
+  hosts:
+    cicd_server:
+      ansible_host: 13.60.2.228
+      ansible_user: admin
+      ansible_ssh_private_key_file: ~/.ssh/aws
+  children:
+    app_servers:
+
+
+all:
+  children:
+    public:
+    private:

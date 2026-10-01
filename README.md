@@ -1,44 +1,39 @@
 # devops-showcase
 Projet de démonstration de features devOps
 
-### Features
+## But
 
-#### Application
+Construction automatisée d'une plateforme applicative complete :
 
-- Microservice minimaliste (CRUD sur un unique domaine) basé sur Spring boot, functional endpoints, virtual threads, codé en Kotlin
-- Connexion base de données PostgreSQL
-- Instrumentisation OpenTelemetry (logs, metrics, traces)
+- Serveurs applicatifs avec High availability et load balancing
+- CICD avec building, testing et déploiement
+- Monitoring logs, metrics et traces
 
-#### CI
+La plateforme sera montée sur VM clouds uniquement, avec usage minimal d'abstractions, de sorte à minimiser la dépendance au provider (usage de VM et leur mise en réseau seulement dans la mesure du possible)
 
-- Github Actions
-- Trunked based flow
-- Check de vulnérabilités (shift left), build app, build image, push image
-  
-#### Platforme devOps
+## Cloud provider
 
-- Container registry : Distribution
-- Monitoring : Grafana Loki, Grafana Tempo, Prometheus, AlertManager
+AWS
 
-#### Cloud provider et services utilisés
+## Outils
 
-- AWS
+- Scafolding
+  - Terraform
+  - Ansible
+- Building applicatif
+  - Git
+- Building, testing (dépend de l'applicatif)
+  - Vulnerability checking
+  - Docker ?
+- Déploiement
+  - Kubernetes
+  - Argo CD ?
+- Monitoring
+  - Grafana
+  - Loki
+  - Tempo
+  - Prometheus (Avec AlertManager)
 
-#### Outils
-
-- Terraform -> IaC
-- Ansible -> Installation Kubernetes
-- Kubernetes -> Orchestration des containers
-
-- AWS CLI
-
-### Contraintes
-
-- Non-dépendance aux services clouds managés. Seul le provisonnement des VM clouds est utilisé
-
-### Objectifs
-
-- Utilisation de l'IaC pour monter aussi bien la plateforme devOps que la plateforme applicative
 
 #### Terraform
 
@@ -58,6 +53,7 @@ Projet de démonstration de features devOps
 - Améliorer scripts Terraform (Comprendre mieux, utiliser modules et variables)
 - Utiliser le concept de NAT instance pour éviter de payer pour une NAT Gateway
   - Le trafic du réseau privé vers l'extérieur passe par l'instance ayant une public IP (mais pas dans l'autre sens)
+- Utiliser template pour paramétrer dynamiquement les valeurs ansible (en utilisant les facts)
 
 ### Logs
 
