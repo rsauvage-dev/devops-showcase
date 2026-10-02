@@ -86,7 +86,10 @@ AWS
 ### Workflow
 
 - terraform apply
-- 
+- update ssh config (simplify)
+- update kubeadm-config control plane endpoint, must match cicd instance (simplify)
+- ansible-playbook -i inventory.yaml front_server/front_server.yaml
+- ansible-playbook -i inventory.yaml cicd_server/cicd_server.yaml
   
 
 
