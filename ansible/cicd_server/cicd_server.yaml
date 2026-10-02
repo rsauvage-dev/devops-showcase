@@ -1,0 +1,180 @@
+- name: CICD server configuration
+  hosts: cicd_server
+  become: true
+  tasks:
+   - name: Set IPv4 forwarding true
+     ansible.posix.sysctl:
+       name: net.ipv4.ip_forward
+       value: '1'
+       sysctl_set: true
+       state: present
+       reload: true
+
+   - name: Ensure nftables.conf present
+     ansible.builtin.copy:
+       src: nftables.conf
+       dest: /etc/nftables.conf
+       owner: root
+       group: root
+       mode: "0644"
+
+   - name: Adding docker repository
+     deb822_repository:
+       name: docker
+       types: deb
+       uris: https://download.docker.com/linux/debian
+       suites: '{{ ansible_facts.distribution_release }}'
+       components: stable
+       architectures: amd64
+       signed_by: https://download.docker.com/linux/debian/gpg
+
+   - name: Adding kubernetes repository
+     deb822_repository:
+       name: kubernetes
+       types: deb
+       uris: https://pkgs.k8s.io/core:/stable:/v1.37/deb/
+       suites: /
+       signed_by: https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key
+
+   - name: Ensure nftables, containerd.io, kubernetes packages present
+     ansible.builtin.apt:
+       name:
+         - nftables
+         - containerd.io
+         - kubelet
+         - kubectl
+         - kubeadm
+       state: present
+       update_cache: yes
+
+   - name: Ensure /etc/containerd exists
+     ansible.builtin.file:
+       path: /etc/containerd
+       state: directory
+       owner: root
+       group: root
+       mode: '0755'
+
+   - name: Register containerd default config
+     ansible.builtin.command: containerd config default
+     register: containerd_default_config
+     changed_when: false
+
+   - name: Register containerd config with SystemdCgroup true is present
+     ansible.builtin.copy:
+       content: "{{ containerd_default_config.stdout | regex_replace('SystemdCgroup = .*', 'SystemdCgroup = true') }}"
+       dest: /etc/containerd/config.toml
+       owner: root
+       group: root
+       mode: '0644'
+
+   - name: Ensure nftables is running (restarting it)
+     ansible.builtin.systemd_service:
+       name: nftables
+       enabled: true
+       state: restarted
+       daemon_reload: true
+
+   - name: Ensure containerd service is running (restarting it)
+     ansible.builtin.systemd_service:
+       name: containerd
+       enabled: true
+       state: restarted
+       daemon_reload: true
+
+   - name: Check kubernetes admin file
+     ansible.builtin.stat:
+       path: /etc/kubernetes/admin.conf
+     register: k8s_admin_file
+
+   - name: Ensure kubeadm-config.yaml file is present if kubernetes admin file not present
+     ansible.builtin.copy:
+       src: kubeadm-config.yaml
+       dest: /home/admin
+       owner: root
+       group: root
+       mode: "0644"
+     when: not k8s_admin_file.stat.exists
+
+   - name: Init Kubernetes if kubernetes admin file not present
+     ansible.builtin.command:
+       cmd: kubeadm init --config=/home/admin/kubeadm-config.yaml
+     when: not k8s_admin_file.stat.exists
+
+   - name: Ensure kubeadm-config.yaml file is absent
+     ansible.builtin.file:
+       path: /home/admin/kubeadm-config.yaml
+       state: absent
+
+   - name: Ensure /home/admin/.kube exists
+     ansible.builtin.file:
+       path: /home/admin/.kube
+       state: directory
+       owner: admin
+       group: admin
+       mode: '0755'
+
+   - name: Ensure /home/admin/.kube/config exists
+     ansible.builtin.copy:
+       remote_src: true
+       src: /etc/kubernetes/admin.conf
+       dest: /home/admin/.kube/config
+       owner: admin
+       group: admin
+
+   - name: Check cilium cli
+     ansible.builtin.stat:
+       path: /usr/local/bin/cilium
+     register: cilium_cli_bin
+
+   - name: Ensure cilium cli installer is present if cilium cli bin is absent
+     ansible.builtin.copy:
+       src: cilium-cli-install.sh
+       dest: /home/admin/cilium-cli-install.sh
+       owner: admin
+       group: admin
+       mode: '0644'
+     when: not cilium_cli_bin.stat.exists
+
+   - name: Install cilium cli bin if cilium cli bin is absent
+     ansible.builtin.command:
+       cmd: bash /home/admin/cilium-cli-install.sh
+     when: not cilium_cli_bin.stat.exists
+
+   - name: Ensure cilium cli installer is absent
+     ansible.builtin.file:
+       path: /home/admin/cilium-cli-install.sh
+       state: absent
+
+   - name: Check cilium daemonset present in cluster
+     ansible.builtin.command:
+       cmd: kubectl -n kube-system get daemonset cilium
+     register: cilium_daemonset
+     changed_when: false
+     failed_when: false
+
+   - name: Ensure cilium values file is present if cilium daemonset is not in cluster
+     ansible.builtin.copy:
+       src: cilium-values.yaml
+       dest: /home/admin/cilium-values.yaml
+       owner: admin
+       group: admin
+       mode: '0644'
+     when: cilium_daemonset.rc != 0
+
+   - name: Install cilium if cilium daemonset is not in cluster
+     become: false
+     ansible.builtin.command:
+       cmd: cilium install --values /home/admin/cilium-values.yaml
+     when: cilium_daemonset.rc != 0
+
+   - name: Ensure cilium values file is absent
+     ansible.builtin.file:
+       path: /home/admin/cilium-values.yaml
+       state: absent
+
+   - name: Wait for cilium to be up
+     become: false
+     ansible.builtin.command:
+       cmd: cilium status --wait
+     changed_when: false

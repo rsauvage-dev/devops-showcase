@@ -1,0 +1,83 @@
+- name: Front server configuration
+  hosts: front_server
+  become: true
+  tasks:
+    - name: Set IPv4 forwarding true
+      ansible.posix.sysctl:
+        name: net.ipv4.ip_forward
+        value: '1'
+        sysctl_set: true
+        state: present
+        reload: true
+
+    - name: Ensure nftables.conf present
+      ansible.builtin.copy:
+        src: nftables.conf
+        dest: /etc/nftables.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Adding docker repository
+      deb822_repository:
+        name: docker
+        types: deb
+        uris: https://download.docker.com/linux/debian
+        suites: '{{ ansible_facts.distribution_release }}'
+        components: stable
+        architectures: amd64
+        signed_by: https://download.docker.com/linux/debian/gpg
+
+    - name: Adding kubernetes repository
+      deb822_repository:
+        name: kubernetes
+        types: deb
+        uris: https://pkgs.k8s.io/core:/stable:/v1.37/deb/
+        suites: /
+        signed_by: https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key
+
+    - name: Ensure nftables, containerd.io, kubernetes packages present
+      ansible.builtin.apt:
+        name:
+          - nftables
+          - containerd.io
+          - kubelet
+          - kubectl
+        state: present
+        update_cache: yes
+
+    - name: Ensure /etc/containerd exists
+      ansible.builtin.file:
+        path: /etc/containerd
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Register containerd default config
+      ansible.builtin.command: containerd config default
+      register: containerd_default_config
+      changed_when: false
+
+    - name: Register containerd config with SystemdCgroup true is present
+      ansible.builtin.copy:
+        content: "{{ containerd_default_config.stdout | regex_replace('SystemdCgroup = .*', 'SystemdCgroup = true') }}"
+        dest: /etc/containerd/config.toml
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Ensure nftables is running (restarting it)
+      ansible.builtin.systemd_service:
+        name: nftables
+        enabled: true
+        state: restarted
+        daemon_reload: true
+
+    - name: Ensure containerd service is running (restarting it)
+      ansible.builtin.systemd_service:
+        name: containerd
+        enabled: true
+        state: restarted
+        daemon_reload: true
+

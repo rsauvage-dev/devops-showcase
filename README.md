@@ -72,6 +72,16 @@ AWS
 - configuration Terraform
 - apply Terraform ici et là
 - installation ansible
+- Configuration poussée Kubernetes et Ansible
+
+### Kubernetes
+
+- Installation vanilla avec kubeadm, CNI Cilium
+  - Nécessite port forwarding, cgroups v2, eBPF, swapoff
+  - cgroups v2 et eBPF installés, swap non activée de base, port forwarding fait
+  - Pas de CIDR donné lors de l'init du cluster : Cilium va le gérer (on va partir sur 10.0.1.0/24)
+  - Service subnet choisi : 10.0.2.0/24
+  - Cilium va également gérer le Load Balancing
 
 ### Workflow
 
