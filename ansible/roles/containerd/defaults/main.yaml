@@ -1,0 +1,1 @@
+containerd_config_systemdcgroup: "{{ undef('containerd_config_systemdcgroup variable must be provided') }}"

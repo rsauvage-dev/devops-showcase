@@ -74,6 +74,20 @@ AWS
 - installation ansible
 - Configuration poussée Kubernetes et Ansible
 
+### Ansible
+
+- nécessite installation de pipx pour que l'environnement soit séparé
+- Installation de Ansible-posix : ansible-galaxy collection install ansible-posix
+- Installation de Ansible-posix : ansible-galaxy collection install amazon.aws
+  - nécessite pipx inject ansible-core boto3 botocore
+    - pipx -> environnement isolé, ce que ne fait pas pip
+- Pour les chemins de fichiers, ansible va les chercher relativement à plusieurs emplacements (fichier role, playbook, racine du projet...)7
+- Handler : déclenché avec notify, seulement si la tache est bien "changed", une seule fois en fin de script (role / play)
+  - Un handler configuré dans un role ne se déclenche quand même quà la fin du play appelant le role
+  - Si une tache après le role nécessite qu'un handler ait été appelé, deux solutions :
+    - Soit utiliser la tache meta "flush_handlers", mais elle flush TOUS les handlers en attente à ce stade
+    - Simuler un handler en utilisant les instructions "register" (Crée une variable contenant les infos de fin de tache) et "when" tester si les taches on bien fini en "changed"
+
 ### Kubernetes
 
 - Installation vanilla avec kubeadm, CNI Cilium
@@ -81,7 +95,7 @@ AWS
   - cgroups v2 et eBPF installés, swap non activée de base, port forwarding fait
   - Pas de CIDR donné lors de l'init du cluster : Cilium va le gérer (on va partir sur 10.0.1.0/24)
   - Service subnet choisi : 10.0.2.0/24
-  - Cilium va également gérer le Load Balancing
+  - Cilium va également gérer le Load Balancing (désactiver kube-proxy)
 
 ### Workflow
 

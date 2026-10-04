@@ -1,0 +1,27 @@
+- name: Ensure nftables present
+  ansible.builtin.apt:
+    name: nftables
+    update_cache: yes
+  register: ensure_nftables_present
+
+- name: Ensure nftables.conf present
+  ansible.builtin.copy:
+    src: "{{ nftables_file_path }}"
+    dest: /etc/nftables.conf
+    owner: root
+    group: root
+    mode: "0644"
+  register: ensure_nftables_conf_present
+
+- name: Ensure nftables service enabled and started
+  ansible.builtin.systemd_service:
+    name: nftables
+    enabled: true
+    state: started
+
+- name: Restart nftables service if necessary
+  ansible.builtin.systemd_service:
+    name: nftables
+    state: restarted
+    daemon_reload: true
+  when: ensure_nftables_present.changed or ensure_nftables_conf_present.changed

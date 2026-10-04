@@ -25,7 +25,8 @@ resource "aws_instance" "front_server" {
   ]
 
   tags = {
-    Name = "Front Server"
+    Name = "front"
+    Subnet = "public"
   }
 }
 
@@ -42,7 +43,8 @@ resource "aws_instance" "cicd_server" {
   ]
 
   tags = {
-    Name = "CICD server"
+    Name = "cicd"
+    Subnet = "private"
   }
 }
 
@@ -61,7 +63,8 @@ resource "aws_instance" "app_servers" {
   ]
 
   tags = {
-    Name = "App Server ${count.index}"
+    Name = "app-${count.index}"
+    Subnet = "private"
   }
 }
 

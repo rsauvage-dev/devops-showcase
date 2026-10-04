@@ -1,0 +1,61 @@
+- name: Validate containerd_config_systemdcgroup parameter value
+  ansible.builtin.assert:
+    that:
+      - containerd_config_systemdcgroup is boolean
+    fail_msg: "containerd_config_systemdcgroup must be a boolean"
+
+- name: Adding docker repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/debian
+    suites: '{{ ansible_facts.distribution_release }}'
+    components: stable
+    architectures: amd64
+    signed_by: https://download.docker.com/linux/debian/gpg
+
+- name: Ensure containerd.io package present
+  ansible.builtin.apt:
+    name: containerd.io
+    state: present
+    update_cache: yes
+  register: ensure_containerd_package_present
+
+- name: Register containerd default config
+  ansible.builtin.command: containerd config default
+  register: containerd_default_config
+  changed_when: false
+
+- name: Ensure /etc/containerd exists
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: containerd_default_config.rc == 0
+  register: ensure_etc_containerd_exists
+
+- name: Ensure containerd config is present
+  ansible.builtin.copy:
+    content: "{{ containerd_default_config.stdout | regex_replace('SystemdCgroup = .*', 'SystemdCgroup = ' ~ (containerd_config_systemdcgroup | lower)) }}"
+    dest: /etc/containerd/config.toml
+    owner: root
+    group: root
+    mode: '0644'
+  when: containerd_default_config.rc == 0
+  register: ensure_containerd_config_present
+
+- name: Ensure containerd service is started and enabled
+  ansible.builtin.systemd_service:
+    name: containerd
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Restart containerd service if necessary
+  ansible.builtin.systemd_service:
+    name: containerd
+    state: restarted
+    daemon_reload: true
+  when: ensure_containerd_package_present.changed or ensure_etc_containerd_exists.changed or ensure_containerd_config_present.changed
