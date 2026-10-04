@@ -27,7 +27,7 @@
         suites: /
         signed_by: https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key
 
-    - name: Ensure nftables, containerd.io, kubernetes packages present
+    - name: Ensure kubernetes packages present
       ansible.builtin.apt:
         name:
           - kubelet

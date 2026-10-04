@@ -131,6 +131,23 @@ resource "aws_vpc_security_group_ingress_rule" "ssh_from_public" {
   ip_protocol       = "tcp"
 }
 
+# Définition de la rule autorisant 6443 (kubernetes api server) depuis le sous réseau private sur le security group privé
+resource "aws_vpc_security_group_ingress_rule" "port_6443_from_private" {
+  security_group_id = aws_security_group.private.id
+  cidr_ipv4         = aws_subnet.private.cidr_block
+  from_port         = 6443
+  to_port           = 6643
+  ip_protocol       = "tcp"
+}
+
+# Définition de la rule autorisant 6443 (kubelet port) depuis le sous réseau private sur le security group privé
+resource "aws_vpc_security_group_ingress_rule" "port_10250_from_private" {
+  security_group_id = aws_security_group.private.id
+  cidr_ipv4         = aws_subnet.private.cidr_block
+  from_port         = 10250
+  to_port           = 10250
+  ip_protocol       = "tcp"
+}
 
 # Définition de la rule autorisant tout vers l'exterieur sur le security group privé
 resource "aws_vpc_security_group_egress_rule" "all_private_temp" {

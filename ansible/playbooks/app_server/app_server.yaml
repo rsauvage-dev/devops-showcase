@@ -1,0 +1,37 @@
+- name: app server configuration
+  hosts: app-0
+  become: true
+
+  roles:
+    - role: nftables
+      vars:
+        nftables_file_path: nftables.conf
+    - role: containerd
+      vars:
+        containerd_config_systemdcgroup: true
+
+  tasks:
+    - name: Set IPv4 forwarding true
+      ansible.posix.sysctl:
+        name: net.ipv4.ip_forward
+        value: '1'
+        sysctl_set: true
+        state: present
+        reload: true
+
+    - name: Adding kubernetes repository
+      ansible.builtin.deb822_repository:
+        name: kubernetes
+        types: deb
+        uris: https://pkgs.k8s.io/core:/stable:/v1.37/deb/
+        suites: /
+        signed_by: https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key
+
+    - name: Ensure kubernetes packages present
+      ansible.builtin.apt:
+        name:
+          - kubelet
+          - kubectl
+          - kubeadm
+        state: present
+        update_cache: yes

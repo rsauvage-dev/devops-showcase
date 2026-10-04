@@ -1,4 +1,9 @@
 apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+skipPhases:
+  - addon/kube-proxy
+---
+apiVersion: kubeadm.k8s.io/v1beta4
 kind: ClusterConfiguration
 kubernetesVersion: v1.37.0
 controlPlaneEndpoint: "{{ private_ip_address }}:6443"
