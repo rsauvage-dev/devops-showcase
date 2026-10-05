@@ -101,6 +101,7 @@
         state: absent
 
     - name: Check cilium daemonset present in cluster
+      become: false
       ansible.builtin.command:
         cmd: kubectl -n kube-system get daemonset cilium
       register: cilium_daemonset
@@ -132,3 +133,19 @@
       ansible.builtin.command:
         cmd: cilium status --wait
       changed_when: false
+
+    - name: Create a new token and print the join command
+      ansible.builtin.command:
+        cmd: kubeadm token create --ttl 30m --print-join-command
+      register: kubeadm_join_command
+      when: kubeadm_join_command_output_file is defined
+
+    - name: Write the command on disk
+      become: false
+      ansible.builtin.copy:
+        content: "{{ kubeadm_join_command.stdout }}"
+        dest: "{{ kubeadm_join_command_output_file }}"
+        mode: "0600"
+      delegate_to: localhost
+      when: kubeadm_join_command_output_file is defined
+
