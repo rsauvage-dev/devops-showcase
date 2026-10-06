@@ -138,14 +138,9 @@
       ansible.builtin.command:
         cmd: kubeadm token create --ttl 30m --print-join-command
       register: kubeadm_join_command
-      when: kubeadm_join_command_output_file is defined
 
-    - name: Write the command on disk
-      become: false
-      ansible.builtin.copy:
-        content: "{{ kubeadm_join_command.stdout }}"
-        dest: "{{ kubeadm_join_command_output_file }}"
-        mode: "0600"
-      delegate_to: localhost
-      when: kubeadm_join_command_output_file is defined
+    - name: Add the command stdout as a fact on this host
+      ansible.builtin.set_fact:
+        kubeadm_join_command: "{{ kubeadm_join_command.stdout }}"
+
 

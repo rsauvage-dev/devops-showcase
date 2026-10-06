@@ -1,5 +1,5 @@
-- name: app server configuration
-  hosts: app-0
+- name: app servers configuration
+  hosts: app
   become: true
 
   roles:
@@ -43,27 +43,5 @@
 
     - name: Join cluster when kubelet conf not present
       ansible.builtin.command:
-        cmd: "{{ kubeadm_join_command | mandatory('kubeadm_join_command variable is mandatory') }}"
-      register: test
+        cmd: "{{ hostvars['cicd']['kubeadm_join_command'] }}"
       when: not kubelet_conf.stat.exists
-
-    - name: Afficher la commande join
-      ansible.builtin.debug:
-        msg: "Commande join : {{ kubeadm_join_command }}"
-      when: not kubelet_conf.stat.exists
-
-    - name: Afficher la commande join stdout
-      ansible.builtin.debug:
-        msg: "Commande join : {{ test.stdout }}"
-      when: not kubelet_conf.stat.exists
-
-    - name: Afficher la commande join stderr
-      ansible.builtin.debug:
-        msg: "Commande join : {{ test.stderr }}"
-      when: not kubelet_conf.stat.exists
-
-    - name: Afficher la commande join rc
-      ansible.builtin.debug:
-        msg: "Commande join : {{ test.rc }}"
-      when: not kubelet_conf.stat.exists
-
