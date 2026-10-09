@@ -134,6 +134,30 @@
         cmd: cilium status --wait
       changed_when: false
 
+    - name: Check hubble cli
+      ansible.builtin.stat:
+        path: /usr/local/bin/hubble
+      register: hubble_cli_bin
+
+    - name: Ensure hubble cli installer is present if hubble cli bin is absent
+      ansible.builtin.copy:
+        src: hubble-cli-install.sh
+        dest: /home/admin/hubble-cli-install.sh
+        owner: admin
+        group: admin
+        mode: '0644'
+      when: not hubble_cli_bin.stat.exists
+
+    - name: Install hubble cli bin if hubble cli bin is absent
+      ansible.builtin.command:
+        cmd: bash /home/admin/hubble-cli-install.sh
+      when: not hubble_cli_bin.stat.exists
+
+    - name: Ensure hubble cli installer is absent
+      ansible.builtin.file:
+        path: /home/admin/hubble-cli-install.sh
+        state: absent
+
     - name: Create a new token and print the join command
       ansible.builtin.command:
         cmd: kubeadm token create --ttl 30m --print-join-command
