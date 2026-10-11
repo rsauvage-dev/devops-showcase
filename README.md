@@ -96,6 +96,8 @@ AWS
   - Pas de CIDR donné lors de l'init du cluster : Cilium va le gérer (on va partir sur 10.0.1.0/24)
   - Service subnet choisi : 10.0.2.0/24
   - Cilium va également gérer le Load Balancing (désactiver kube-proxy)
+- Cilium : ne pas restart nftables sur les nodes, le reload seulement, sinon ça casse
+- Attention aux options BPF : important d'activer explicitement masquerade, désactiver hostLegacyRouting, activer tproxy
 
 ### Workflow
 

@@ -30,6 +30,8 @@
     - name: Ensure kubernetes packages present
       ansible.builtin.apt:
         name:
+          - clang
+          - llvm
           - kubelet
           - kubectl
           - kubeadm
@@ -109,8 +111,8 @@
       failed_when: false
 
     - name: Ensure cilium values file is present if cilium daemonset is not in cluster
-      ansible.builtin.copy:
-        src: cilium-values.yaml
+      ansible.builtin.template:
+        src: cilium-values.j2
         dest: /home/admin/cilium-values.yaml
         owner: admin
         group: admin

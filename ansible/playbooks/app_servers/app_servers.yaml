@@ -30,6 +30,8 @@
     - name: Ensure kubernetes packages present
       ansible.builtin.apt:
         name:
+          - clang
+          - llvm
           - kubelet
           - kubectl
           - kubeadm
