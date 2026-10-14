@@ -160,6 +160,17 @@
         path: /home/admin/hubble-cli-install.sh
         state: absent
 
+    - name: Enable cilium hubble
+      ansible.builtin.command:
+        cmd: cilium hubble enable
+      changed_when: false
+
+    - name: Wait for cilium to be up
+      become: false
+      ansible.builtin.command:
+        cmd: cilium status --wait
+      changed_when: false
+
     - name: Create a new token and print the join command
       ansible.builtin.command:
         cmd: kubeadm token create --ttl 30m --print-join-command
