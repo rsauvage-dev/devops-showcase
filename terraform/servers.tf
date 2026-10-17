@@ -36,6 +36,11 @@ resource "aws_instance" "cicd_server" {
   ami           = data.aws_ami.debian.id
   instance_type = "c7i-flex.large"
 
+  root_block_device {
+    volume_size = 32
+    volume_type = "gp3"
+  }
+
   key_name = "aws"
   subnet_id = aws_subnet.private.id
 
@@ -56,6 +61,11 @@ resource "aws_instance" "app_servers" {
 
   ami           = data.aws_ami.debian.id
   instance_type = "t3.micro"
+
+  root_block_device {
+    volume_size = 16
+    volume_type = "gp3"
+  }
 
   key_name = "aws"
   subnet_id = aws_subnet.private.id

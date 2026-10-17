@@ -54,6 +54,11 @@ AWS
 - Utiliser le concept de NAT instance pour éviter de payer pour une NAT Gateway
   - Le trafic du réseau privé vers l'extérieur passe par l'instance ayant une public IP (mais pas dans l'autre sens)
 - Utiliser template pour paramétrer dynamiquement les valeurs ansible (en utilisant les facts)
+- Voir pour complexifier l'usage des stockages
+  - Au début, hostPath (pas de PV)
+  - Puis local PV (inclus)
+  - Puis, pour PVC : Local Path Provisionner pour commencer, puis eventuellement une autre implementation pour un systeme distribué
+- Créer ssh/config specifique au projet (ne pas modifier celui dans ~)
 
 ### Logs
 
@@ -107,5 +112,8 @@ AWS
 - ansible-playbook -i inventory.yaml front_server/front_server.yaml
 - ansible-playbook -i inventory.yaml cicd_server/cicd_server.yaml
   
+### Next
 
-
+fichier kubernetes-resources.yaml :
+- Tolérer Taint controle plane
+- l'appliquer via ansible

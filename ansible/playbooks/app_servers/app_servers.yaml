@@ -45,5 +45,13 @@
 
     - name: Join cluster when kubelet conf not present
       ansible.builtin.command:
-        cmd: "{{ hostvars['cicd']['kubeadm_join_command'] }}"
+        cmd: "{{ hostvars['cicd']['kubeadm_join_command'] }} --node-name {{ inventory_hostname }}"
       when: not kubelet_conf.stat.exists
+
+    - name: Ensure /opt/data directory exists
+      ansible.builtin.file:
+        path: /opt/data
+        state: directory
+        owner: admin
+        group: admin
+        mode: '0755'

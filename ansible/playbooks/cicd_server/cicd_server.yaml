@@ -161,14 +161,9 @@
         state: absent
 
     - name: Enable cilium hubble
-      ansible.builtin.command:
-        cmd: cilium hubble enable
-      changed_when: false
-
-    - name: Wait for cilium to be up
       become: false
       ansible.builtin.command:
-        cmd: cilium status --wait
+        cmd: cilium hubble enable
       changed_when: false
 
     - name: Create a new token and print the join command

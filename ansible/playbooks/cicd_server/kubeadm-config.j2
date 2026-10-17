@@ -1,5 +1,7 @@
 apiVersion: kubeadm.k8s.io/v1beta4
 kind: InitConfiguration
+nodeRegistration:
+  name: "{{ inventory_hostname }}"
 skipPhases:
   - addon/kube-proxy
 ---
