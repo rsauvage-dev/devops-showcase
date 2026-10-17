@@ -78,6 +78,9 @@ AWS
 - apply Terraform ici et là
 - installation ansible
 - Configuration poussée Kubernetes et Ansible
+  - Dont cilium
+- Configuration d'un stateful state Registry (Distribution)
+  - Accessible pour l'instant via NodePort (30050), image push depuis local grace au ssh tunneling (ssh -N -f -L 5000:127.0.0.1:30050 aws-cicd, image taggée 127.0.0.1:5000/...)
 
 ### Ansible
 
@@ -114,6 +117,6 @@ AWS
   
 ### Next
 
-fichier kubernetes-resources.yaml :
-- Tolérer Taint controle plane
-- l'appliquer via ansible
+- fichiers dans kubernetes/... : appliquer via ansible grace à kubectl apply -f
+- Ajouter un service headless permettant aux autres pods de contacter en interne ce statefulset (Fournit une IP stable à chacun - ici 1 seul - des pods du statefulset)
+  - Le serviceName du statefulset doit référencer ce service headless

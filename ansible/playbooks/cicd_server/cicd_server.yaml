@@ -45,7 +45,7 @@
 
     - name: Ensure kubeadm-config.yaml file is present if kubernetes admin file not present
       ansible.builtin.template:
-        src: kubeadm-config.j2
+        src: kubernates/kubeadm-config.j2
         dest: /home/admin/kubeadm-config.yaml
         owner: root
         group: root
@@ -85,7 +85,7 @@
 
     - name: Ensure cilium cli installer is present if cilium cli bin is absent
       ansible.builtin.copy:
-        src: cilium-cli-install.sh
+        src: kubernates/cilium-cli-install.sh
         dest: /home/admin/cilium-cli-install.sh
         owner: admin
         group: admin
@@ -112,7 +112,7 @@
 
     - name: Ensure cilium values file is present if cilium daemonset is not in cluster
       ansible.builtin.template:
-        src: cilium-values.j2
+        src: kubernates/cilium-values.j2
         dest: /home/admin/cilium-values.yaml
         owner: admin
         group: admin
@@ -143,7 +143,7 @@
 
     - name: Ensure hubble cli installer is present if hubble cli bin is absent
       ansible.builtin.copy:
-        src: hubble-cli-install.sh
+        src: kubernates/hubble-cli-install.sh
         dest: /home/admin/hubble-cli-install.sh
         owner: admin
         group: admin
