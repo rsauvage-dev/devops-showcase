@@ -1,0 +1,10 @@
+apiVersion: cilium.io/v2alpha1
+kind: CiliumGatewayClassConfig
+metadata:
+  name: node-ipam-config
+  namespace: default
+spec:
+  service:
+    type: LoadBalancer
+    loadBalancerClass: io.cilium/node
+    externalTrafficPolicy: Cluster

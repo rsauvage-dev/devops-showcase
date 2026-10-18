@@ -78,6 +78,20 @@
         owner: admin
         group: admin
 
+    - name: Check kubernetes gateway CRDs
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl get crd gateways.gateway.networking.k8s.io
+      register: kubernetes_gateway_crds
+      changed_when: false
+      failed_when: false
+
+    - name: Install kubernetes gateway CRDs
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
+      when: kubernetes_gateway_crds.rc != 0
+
     - name: Check cilium cli
       ansible.builtin.stat:
         path: /usr/local/bin/cilium
@@ -175,4 +189,15 @@
       ansible.builtin.set_fact:
         kubeadm_join_command: "{{ kubeadm_join_command.stdout }}"
 
+    - name: Ensure kubernates resources directory is present
+      ansible.builtin.copy:
+        src: kubernates/resources
+        dest: /home/admin
+        owner: admin
+        group: admin
+        mode: '0644'
 
+    - name: Apply kubernates resources
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl apply -f /home/admin/resources
