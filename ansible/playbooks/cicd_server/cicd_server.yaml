@@ -189,6 +189,14 @@
       ansible.builtin.set_fact:
         kubeadm_join_command: "{{ kubeadm_join_command.stdout }}"
 
+    - name: Ensure /opt/data exists
+      ansible.builtin.file:
+        path: /opt/data
+        state: directory
+        owner: admin
+        group: admin
+        mode: '0755'
+
     - name: Ensure kubernates resources directory is present
       ansible.builtin.copy:
         src: kubernates/resources

@@ -101,11 +101,28 @@ AWS
 - Installation vanilla avec kubeadm, CNI Cilium
   - Nécessite port forwarding, cgroups v2, eBPF, swapoff
   - cgroups v2 et eBPF installés, swap non activée de base, port forwarding fait
-  - Pas de CIDR donné lors de l'init du cluster : Cilium va le gérer (on va partir sur 10.0.1.0/24)
+  - Pas de CIDR pods donné lors de l'init du cluster : Cilium va le gérer (on va partir sur 10.0.1.0/24)
   - Service subnet choisi : 10.0.2.0/24
   - Cilium va également gérer le Load Balancing (désactiver kube-proxy)
 - Cilium : ne pas restart nftables sur les nodes, le reload seulement, sinon ça casse
 - Attention aux options BPF : important d'activer explicitement masquerade, désactiver hostLegacyRouting, activer tproxy
+- Attention à ce que les points de montage des persistent volumes existent !! (dossiers à créer)
+- Pour un setup Cilium mais qui utilise Kubernetes standard le plus possible, avec Load Balancer et Gateway API, sans LB externe, utiliser :
+  - Dans dans les values cilium : nodeIPAM.enabled: true et gatewayAPI.enabled: true
+  - "kubectl label node cicd node.kubernetes.io/exclude-from-external-load-balancers-" pour retirer ce label qui rend inéligible cicd en LB si présent
+  - Cilium crée automatiquement les LB associés aux Gateway quand gatewayAPI: enabled: true
+  - pour que le Node IPAM LB fonctionne, le LB doit être configuré avec :
+    -   service:
+        type: LoadBalancer
+        loadBalancerClass: io.cilium/node
+    - Ce que fait la classe CiliumGatewayClassConfig qui permet de configurer la GatewayClass déclarée
+  - infrastructure.annotations.io.cilium.nodeipam/match-node-labels: "gateway-node=true" dans la Gateway
+    - Permet d'ajouter l'annotation io.cilium.nodeipam/match-node-labels: "gateway-node=true" aux objets crée par la Gateway
+      - Ce qui est le cas du LB, car Cilium le crée automatiquement quand on déclare gatewayAPI.enabled: true dans cilium values
+      - Le comportement Node IPAM LB est activé grace à loadBalancerClass: io.cilium/node
+  - Penser à donner le label gateway-node=true aux noeuds éligibles pour que le LB les prenne en compte
+  - Checké : les deux mécanismes ont beau agir sur le même LB créé, pas moyen de centraliser. 
+
 
 ### Workflow
 
@@ -117,6 +134,10 @@ AWS
   
 ### Next
 
-- fichiers dans kubernetes/... : appliquer via ansible grace à kubectl apply -f
-- Ajouter un service headless permettant aux autres pods de contacter en interne ce statefulset (Fournit une IP stable à chacun - ici 1 seul - des pods du statefulset)
-  - Le serviceName du statefulset doit référencer ce service headless
+- Ansible : créer automatiquement /opt/data ?
+  - Fait, mais à faire évoluer, probablement
+- Test sans mtu: 1450
+- cni: chainingMode: none : vérifier raison
+- Réviser Gateway de manière générale (GatewayClass, Gateway)
+- Implémenter OTEL dans le cluster
+  - CiliumGatewayClassConfig inclut des options de telemetry, à voir
