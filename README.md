@@ -34,7 +34,6 @@ AWS
   - Tempo
   - Prometheus (Avec AlertManager)
 
-
 #### Terraform
 
 - Intérêts :
@@ -46,7 +45,6 @@ AWS
   - terraform fmt : formate les fichiers tf
   - terraform init : initialise le workspace
   - terraform validate : vérifie que les configurations sont correctes (format, ressources, data existent bien, etc)
-
 
 #### TODO
 
@@ -141,3 +139,15 @@ AWS
 - Réviser Gateway de manière générale (GatewayClass, Gateway)
 - Implémenter OTEL dans le cluster
   - CiliumGatewayClassConfig inclut des options de telemetry, à voir
+
+### Infrastructure
+
+- CICD :
+  - Mettre en place une sorte de queue, ou un event quelconque compatible KEDA
+  - Utiliser un commit hook qui va déclencher l'event
+  - Spawner un job k8s qui va builder l'image, la push et mettre à jour le deployment
+- APP :
+  - Créer app web simple qui lit et enregistre des données (read)
+  - Similer de la charge en lecture et en écriture
+  - Détecter qui est le bottleneck (web ou BDD), et scaler le deployment ou le statefulset, en fonction
+  - Monitorer pour déclencher le scaling / prouver qu'il était nécessaire, prouver qu'il est efficace
