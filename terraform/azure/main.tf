@@ -9,6 +9,7 @@ terraform {
 
 provider "azurerm" {
   features {}
+  resource_provider_registrations = "core"
 }
 
 locals {
@@ -54,7 +55,7 @@ resource azurerm_network_interface "front_vm_ni" {
   resource_group_name = azurerm_resource_group.main_resource_group.name
 
   ip_configuration {
-    name                          = "front-vm-ni-interface"
+    name = "front-vm-ni-interface"
     public_ip_address_id = azurerm_public_ip.front_vm_public_ip.id
     subnet_id = azurerm_subnet.public_subnet.id
     private_ip_address_allocation = "Dynamic"
@@ -66,14 +67,30 @@ resource azurerm_linux_virtual_machine "front_vm" {
   name = "front-server"
   resource_group_name = azurerm_resource_group.main_resource_group.name
   size = "Standard_B1s"
-  admin_username = "admin"
+  admin_username = "admin_azure"
 
   network_interface_ids = [
     azurerm_network_interface.front_vm_ni.id
   ]
 
+  source_image_reference {
+    publisher = "Debian"
+    offer     = "debian-13"
+    sku       = "13-gen2"
+    version   = "latest"
+  }
+
+  os_disk {
+    caching = "None"
+    storage_account_type = "Standard_LRS"
+  }
+
   admin_ssh_key {
-    username = azurerm_linux_virtual_machine.front_vm.admin_username
+    username = "admin_azure"
     public_key = var.public_key
   }
+}
+
+output "front_vm_public_ip" {
+  value = azurerm_public_ip.front_vm_public_ip.ip_address
 }

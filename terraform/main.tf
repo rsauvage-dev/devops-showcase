@@ -25,4 +25,9 @@ module "azure" {
 
 output "private_key" {
   value = tls_private_key.main_key.private_key_openssh
+  sensitive = true
+}
+
+output "front_vm_public_ip" {
+  value = module.azure.front_vm_public_ip
 }
