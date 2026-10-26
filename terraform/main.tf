@@ -13,14 +13,26 @@ resource "tls_private_key" "main_key" {
   rsa_bits  = 4096
 }
 
-#module "aws" {
-#  source = "./aws"
-#  public_key = tls_private_key.main_key.public_key_openssh
-#}
+module "aws" {
+  source = "./aws"
+  public_key = tls_private_key.main_key.public_key_openssh
+}
 
 module "azure" {
   source = "./azure"
   public_key = tls_private_key.main_key.public_key_openssh
+}
+
+output "front_server_ip" {
+  value = module.aws.front_server_ip
+}
+
+output "cicd_server_ip" {
+  value = module.aws.cicd_server_ip
+}
+
+output "app_servers_ips" {
+  value = module.aws.app_servers_ips
 }
 
 output "private_key" {

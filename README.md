@@ -139,6 +139,7 @@ AWS
 - Réviser Gateway de manière générale (GatewayClass, Gateway)
 - Implémenter OTEL dans le cluster
   - CiliumGatewayClassConfig inclut des options de telemetry, à voir
+- Poursuivre le refacto pour utilisation private key & config dédiés
 
 ### Infrastructure
 

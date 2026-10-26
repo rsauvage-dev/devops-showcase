@@ -11,6 +11,11 @@ provider "aws" {
   region = "eu-north-1"
 }
 
+resource aws_key_pair "key_pair" {
+  key_name = "main_key"
+  public_key = var.public_key
+}
+
 # Définition du VPC
 resource "aws_vpc" "main" {
   cidr_block = "10.0.0.0/27"
@@ -160,26 +165,8 @@ resource "aws_vpc_security_group_egress_rule" "self" {
   ip_protocol = "-1"
 }
 
-# Définition de la rule autorisant 6443 (kubernetes api server) depuis le sous réseau private sur le security group privé
-#resource "aws_vpc_security_group_ingress_rule" "port_6443_from_private" {
-#  security_group_id = aws_security_group.private.id
-#  cidr_ipv4         = aws_subnet.private.cidr_block
-#  from_port         = 6443
-#  to_port           = 6643
-#  ip_protocol       = "tcp"
-#}
-
-# Définition de la rule autorisant 10250 (kubelet port) depuis le sous réseau private sur le security group privé
-#resource "aws_vpc_security_group_ingress_rule" "port_10250_from_private" {
-#  security_group_id = aws_security_group.private.id
-#  cidr_ipv4         = aws_subnet.private.cidr_block
-#  from_port         = 10250
-#  to_port           = 10250
-#  ip_protocol       = "tcp"
-#}
-
 # Définition de la rule autorisant tout vers l'exterieur sur le security group privé
-resource "aws_vpc_security_group_egress_rule" "all_private_temp" {
+resource "aws_vpc_security_group_egress_rule" "all_private" {
   security_group_id = aws_security_group.private.id
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "-1"
@@ -195,11 +182,6 @@ data "aws_ami" "debian" {
   }
 
   owners = ["136693071363"] # Amazon
-}
-
-resource aws_key_pair "key_pair" {
-  key_name = "main_key"
-  public_key = var.public_key
 }
 
 # Définition de l'instance EC2 frontale
@@ -233,7 +215,7 @@ resource "aws_instance" "cicd_server" {
     volume_type = "gp3"
   }
 
-  key_name = "aws"
+  key_name = aws_key_pair.key_pair.key_name
   subnet_id = aws_subnet.private.id
 
   vpc_security_group_ids = [
@@ -259,7 +241,7 @@ resource "aws_instance" "app_servers" {
     volume_type = "gp3"
   }
 
-  key_name = "aws"
+  key_name = aws_key_pair.key_pair.key_name
   subnet_id = aws_subnet.private.id
 
   vpc_security_group_ids = [
