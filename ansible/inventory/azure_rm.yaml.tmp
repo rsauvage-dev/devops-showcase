@@ -1,0 +1,13 @@
+plugin: azure.azcollection.azure_rm
+
+hostnames:
+  - tag:Name
+
+groups:
+  aws: true
+
+keyed_groups:
+  - key: tags.Role
+    separator: ""
+  - key: tags.Subnet
+    separator: ""

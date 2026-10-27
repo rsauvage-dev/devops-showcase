@@ -1,5 +1,5 @@
-- name: CICD server configuration
-  hosts: cicd
+- name: Control plane configuration
+  hosts: control-plane
   become: true
 
   roles:

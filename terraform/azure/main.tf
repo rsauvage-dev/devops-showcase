@@ -113,6 +113,12 @@ resource azurerm_linux_virtual_machine "front_vm" {
     username = "admin_azure"
     public_key = var.public_key
   }
+
+  tags = {
+    Name = "bastion"
+    Role = "bastion"
+    Subnet = "public"
+  }
 }
 
 output "front_vm_public_ip" {

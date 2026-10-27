@@ -4,13 +4,20 @@ regions:
   - eu-north-1
 
 hostnames:
-  - tag:Name
+  - name: tag:Name
+    prefix: aws
+    separator: "-"
 
 keyed_groups:
   - key: ec2_tags.Role
+    prefix: "aws"
+    separator: "-"
+  - key: ec2_tags.Role
+    prefix: "test"
     separator: ""
   - key: ec2_tags.Subnet
-    separator: ""
+    prefix: "aws"
+    separator: "-"
 
 compose:
   ansible_host: "public_ip_address if ec2_tags.Subnet == 'public' else private_ip_address"

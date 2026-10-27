@@ -94,7 +94,7 @@ resource "aws_route" "public_route_to_internet_gateway" {
 resource "aws_route" "private_route_to_internet" {
   route_table_id            = aws_route_table.private.id
   destination_cidr_block    = "0.0.0.0/0"
-  network_interface_id = aws_instance.front_server.primary_network_interface_id
+  network_interface_id = aws_instance.bastion.primary_network_interface_id
 }
 
 # Définition du security groupe public
@@ -184,8 +184,8 @@ data "aws_ami" "debian" {
   owners = ["136693071363"] # Amazon
 }
 
-# Définition de l'instance EC2 frontale
-resource "aws_instance" "front_server" {
+# Définition de l'instance EC2 bastion
+resource "aws_instance" "bastion" {
   ami           = data.aws_ami.debian.id
   instance_type = "t3.micro"
 
@@ -199,14 +199,14 @@ resource "aws_instance" "front_server" {
   ]
 
   tags = {
-    Name = "front"
-    Role = "front"
+    Name = "bastion"
+    Role = "bastion"
     Subnet = "public"
   }
 }
 
-# Définition de l'instance EC2 de CICD
-resource "aws_instance" "cicd_server" {
+# Définition de l'instance EC2 de control plane
+resource "aws_instance" "control_plane" {
   ami           = data.aws_ami.debian.id
   instance_type = "c7i-flex.large"
 
@@ -223,14 +223,14 @@ resource "aws_instance" "cicd_server" {
   ]
 
   tags = {
-    Name = "cicd"
-    Role = "cicd"
+    Name = "control-plane"
+    Role = "control-plane"
     Subnet = "private"
   }
 }
 
-# Définition des instances EC2 applicatives
-resource "aws_instance" "app_servers" {
+# Définition des instances EC2 workers
+resource "aws_instance" "workers" {
   count = 2
 
   ami           = data.aws_ami.debian.id
@@ -249,20 +249,20 @@ resource "aws_instance" "app_servers" {
   ]
 
   tags = {
-    Name = "app-${count.index}"
-    Role = "app"
+    Name = "worker-${count.index}"
+    Role = "worker"
     Subnet = "private"
   }
 }
 
-output "front_server_ip" {
-    value = aws_instance.front_server.public_ip
+output "bastion_ip" {
+    value = aws_instance.bastion.public_ip
 }
 
-output "cicd_server_ip" {
-    value = aws_instance.cicd_server.private_ip
+output "control_plane_ip" {
+    value = aws_instance.control_plane.private_ip
 }
 
-output "app_servers_ips" {
-    value = aws_instance.app_servers.*.private_ip
+output "workers_ips" {
+    value = aws_instance.workers.*.private_ip
 }

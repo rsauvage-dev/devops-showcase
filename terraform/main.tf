@@ -18,28 +18,28 @@ module "aws" {
   public_key = tls_private_key.main_key.public_key_openssh
 }
 
-module "azure" {
-  source = "./azure"
-  public_key = tls_private_key.main_key.public_key_openssh
-}
-
-output "front_server_ip" {
-  value = module.aws.front_server_ip
-}
-
-output "cicd_server_ip" {
-  value = module.aws.cicd_server_ip
-}
-
-output "app_servers_ips" {
-  value = module.aws.app_servers_ips
-}
+#module "azure" {
+#  source = "./azure"
+#  public_key = tls_private_key.main_key.public_key_openssh
+#}
 
 output "private_key" {
   value = tls_private_key.main_key.private_key_openssh
   sensitive = true
 }
 
-output "front_vm_public_ip" {
-  value = module.azure.front_vm_public_ip
+output "aws_bastion_ip" {
+  value = module.aws.bastion_ip
 }
+
+output "aws_control_plane_server_ip" {
+  value = module.aws.control_plane_ip
+}
+
+output "aws_worker_servers_ips" {
+  value = module.aws.workers_ips
+}
+
+#output "front_vm_public_ip" {
+#  value = module.azure.front_vm_public_ip
+#}

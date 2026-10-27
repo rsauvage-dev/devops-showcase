@@ -87,7 +87,7 @@ AWS
 - Installation de Ansible-posix : ansible-galaxy collection install amazon.aws
   - nécessite pipx inject ansible-core boto3 botocore
     - pipx -> environnement isolé, ce que ne fait pas pip
-- Pour les chemins de fichiers, ansible va les chercher relativement à plusieurs emplacements (fichier role, playbook, racine du projet...)7
+- Pour les chemins de fichiers, ansible va les chercher relativement à plusieurs emplacements (fichier role, playbook, racine du projet...)
 - Handler : déclenché avec notify, seulement si la tache est bien "changed", une seule fois en fin de script (role / play)
   - Un handler configuré dans un role ne se déclenche quand même quà la fin du play appelant le role
   - Si une tache après le role nécessite qu'un handler ait été appelé, deux solutions :

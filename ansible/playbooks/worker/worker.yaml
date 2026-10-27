@@ -1,5 +1,5 @@
-- name: app servers configuration
-  hosts: app
+- name: worker servers configuration
+  hosts: worker
   become: true
 
   roles:
@@ -45,7 +45,7 @@
 
     - name: Join cluster when kubelet conf not present
       ansible.builtin.command:
-        cmd: "{{ hostvars['cicd']['kubeadm_join_command'] }} --node-name {{ inventory_hostname }}"
+        cmd: "{{ hostvars['control-plane']['kubeadm_join_command'] }} --node-name {{ inventory_hostname }}"
       when: not kubelet_conf.stat.exists
 
     - name: Ensure /opt/data directory exists
