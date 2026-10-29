@@ -2,15 +2,16 @@
 set -Eeuo pipefail
 SCRIPT_DIR=$(dirname "$0")
 
-PRIVATE_KEY=$(mktemp)
+PRIVATE_KEY_FILE=$(mktemp)
 #trap 'rm -f "$PRIVATE_KEY"' EXIT
-echo $PRIVATE_KEY
+
+HOME_PUBLIC_IP="162.120.187.5"
 
 # aws login
 terraform -chdir=$SCRIPT_DIR/../terraform destroy -auto-approve
 terraform -chdir=$SCRIPT_DIR/../terraform apply -auto-approve
-terraform -chdir=$SCRIPT_DIR/../terraform output -raw private_key > $PRIVATE_KEY
-chmod 600 $PRIVATE_KEY
+terraform -chdir=$SCRIPT_DIR/../terraform output -raw private_key > $PRIVATE_KEY_FILE
+chmod 600 $PRIVATE_KEY_FILE
 # terraform -chdir=$SCRIPT_DIR/../terraform output -json | jq -r ".front_server_ip.value" | xargs -I {} sed -i '/^Host aws-front$/,/^Host / { /^Host /! s/^\([[:space:]]*HostName[[:space:]]*\).*/\1{}/; }' ~/.ssh/config
 
 # xargs -I {} : remplace les {} dans la commande à suivre par stdin
@@ -26,4 +27,11 @@ chmod 600 $PRIVATE_KEY
 sleep 10s
 ANSIBLE_CONFIG=$SCRIPT_DIR/../ansible/ansible.cfg ansible-playbook \
   $SCRIPT_DIR/../ansible/playbooks/site.yaml \
+  -e "home_public_ip=$HOME_PUBLIC_IP" \
   -e "private_key_file=$PRIVATE_KEY"
+
+AWS_BASTION_IP=$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw aws_bastion_ip)
+AZURE_BASTION_IP=$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw aws_bastion_ip)
+echo "admin@${AWS_BASTION_IP}"
+ssh "admin@${AWS_BASTION_IP}" "sudo nft add rule inet filter input ip saddr ${AZURE_BASTION_IP} accept"
+echo $PRIVATE_KEY

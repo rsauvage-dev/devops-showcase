@@ -4,7 +4,7 @@ table inet filter {
 
         iif lo accept
         ct state established,related accept
-        tcp dport 22 accept
+        ip saddr {{ home_public_ip }} tcp dport 22 accept
         ip saddr 10.0.0.0/28 tcp dport 10250 accept
         ip saddr 10.0.0.0/28 udp dport 8472 accept
         ip saddr 10.0.0.0/28 tcp dport 4240 accept

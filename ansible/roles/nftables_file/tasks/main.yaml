@@ -5,8 +5,8 @@
   register: ensure_nftables_present
 
 - name: Ensure nftables.conf present
-  ansible.builtin.copy:
-    src: "{{ nftables_file_path }}"
+  ansible.builtin.template:
+    src: "{{ file_path }}"
     dest: /etc/nftables.conf
     owner: root
     group: root

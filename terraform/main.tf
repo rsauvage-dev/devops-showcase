@@ -32,6 +32,10 @@ output "aws_bastion_ip" {
   value = module.aws.bastion_ip
 }
 
+output "azure_bastion_ip" {
+  value = "0.1.2.3"
+}
+
 output "aws_control_plane_server_ip" {
   value = module.aws.control_plane_ip
 }
