@@ -45,7 +45,7 @@
 
     - name: Join cluster when kubelet conf not present
       ansible.builtin.command:
-        cmd: "{{ hostvars['control-plane']['kubeadm_join_command'] }} --node-name {{ inventory_hostname }}"
+        cmd: "{{ hostvars['aws-control-plane']['kubeadm_join_command'] }} --node-name {{ inventory_hostname }}"
       when: not kubelet_conf.stat.exists
 
     - name: Ensure /opt/data directory exists

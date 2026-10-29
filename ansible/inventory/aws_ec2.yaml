@@ -10,14 +10,12 @@ hostnames:
 
 keyed_groups:
   - key: ec2_tags.Role
-    prefix: "aws"
-    separator: "-"
+    prefix: aws
   - key: ec2_tags.Role
-    prefix: "test"
+    prefix: ""
     separator: ""
   - key: ec2_tags.Subnet
-    prefix: "aws"
-    separator: "-"
+    prefix: aws
 
 compose:
   ansible_host: "public_ip_address if ec2_tags.Subnet == 'public' else private_ip_address"

@@ -1,5 +1,5 @@
 - name: Control plane configuration
-  hosts: control-plane
+  hosts: control_plane
   become: true
 
   roles:

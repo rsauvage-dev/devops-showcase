@@ -23,7 +23,7 @@ chmod 600 $PRIVATE_KEY
 # terraform -chdir=$SCRIPT_DIR/../terraform output -json | jq -r ".app_servers_ips.value[0]" | xargs -I {} ssh-keygen -f '/home/romain/.ssh/known_hosts' -R '{}'
 # terraform -chdir=$SCRIPT_DIR/../terraform output -json | jq -r ".app_servers_ips.value[1]" | xargs -I {} sed -i '/^Host aws-app-1$/,/^Host / { /^Host /! s/^\([[:space:]]*HostName[[:space:]]*\).*/\1{}/; }' ~/.ssh/config
 # terraform -chdir=$SCRIPT_DIR/../terraform output -json | jq -r ".app_servers_ips.value[1]" | xargs -I {} ssh-keygen -f '/home/romain/.ssh/known_hosts' -R '{}'
-#sleep 10s
-#ANSIBLE_CONFIG=$SCRIPT_DIR/../ansible/ansible.cfg ansible-playbook \
-#  $SCRIPT_DIR/../ansible/playbooks/site.yaml \
-#  -e "private_key_file=$PRIVATE_KEY"
+sleep 10s
+ANSIBLE_CONFIG=$SCRIPT_DIR/../ansible/ansible.cfg ansible-playbook \
+  $SCRIPT_DIR/../ansible/playbooks/site.yaml \
+  -e "private_key_file=$PRIVATE_KEY"
