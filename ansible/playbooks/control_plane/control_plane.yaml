@@ -188,7 +188,17 @@
 
     - name: Add the command stdout as a fact on this host
       ansible.builtin.set_fact:
-        kubeadm_join_command: "{{ kubeadm_join_command.stdout }}"
+        private_kubeadm_join_command: "{{ kubeadm_join_command.stdout }}"
+
+    - name: Create a public ip version of the print join command
+      ansible.builtin.command:
+        cmd: echo "{{ kubeadm_join_command.stdout }}" | sed "s/{{ private_ip_address }}/{{ public_ip_address }}/"
+      register: public_kubeadm_join_command
+
+
+    - name: Add the public version of the command as a fact on this host
+      ansible.builtin.set_fact:
+        public_kubeadm_join_command: "{{ public_kubeadm_join_command.stdout }}"
 
     - name: Ensure /opt/data exists
       ansible.builtin.file:

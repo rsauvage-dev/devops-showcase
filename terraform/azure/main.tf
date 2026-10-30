@@ -18,14 +18,22 @@ locals {
 
 resource azurerm_resource_group "main_resource_group" {
   location = local.location
-  name = "main-resource-group"
+  name = "main-rg"
 }
 
 resource azurerm_virtual_network "virtual_network" {
   location = local.location
-  name = "public-network"
+  name = "main-vnet"
   resource_group_name = azurerm_resource_group.main_resource_group.name
   address_space = ["10.0.0.0/27"]
+}
+
+resource azurerm_subnet "private_subnet" {
+  resource_group_name = azurerm_resource_group.main_resource_group.name
+  name = "private-subnet"
+  virtual_network_name = azurerm_virtual_network.virtual_network.name
+
+  address_prefixes = ["10.0.0.0/28"]
 }
 
 resource azurerm_subnet "public_subnet" {
@@ -36,7 +44,7 @@ resource azurerm_subnet "public_subnet" {
   address_prefixes = ["10.0.0.16/28"]
 }
 
-resource azurerm_network_security_group "bastion_nsg" {
+resource azurerm_network_security_group "allow_ssh" {
   resource_group_name = azurerm_resource_group.main_resource_group.name
   location = local.location
   name = "bastion-nsg"
@@ -54,16 +62,52 @@ resource azurerm_network_security_group "bastion_nsg" {
   }
 }
 
-resource azurerm_subnet_network_security_group_association "test_a" {
-  subnet_id = azurerm_subnet.public_subnet.id
-  network_security_group_id = azurerm_network_security_group.bastion_nsg.id
+resource azurerm_network_interface_security_group_association "bastion_allow_ssh_association" {
+  network_interface_id = azurerm_network_interface.bastion_ni.id
+  network_security_group_id = azurerm_network_security_group.allow_ssh.id
 }
 
-resource azurerm_subnet "private_subnet" {
+resource azurerm_network_security_group "allow_6443" {
   resource_group_name = azurerm_resource_group.main_resource_group.name
-  name = "private-subnet"
-  virtual_network_name = azurerm_virtual_network.virtual_network.name
-  address_prefixes = ["10.0.0.0/28"]
+  location = local.location
+  name = "private-nsg"
+
+  security_rule {
+    access = "Allow"
+    direction = "Outbound"
+    name = "allow-6443"
+    protocol = "Tcp"
+    source_address_prefixes = azurerm_subnet.private_subnet.address_prefixes
+    source_port_range = "*"
+    destination_address_prefix = "*"
+    destination_port_range = "6443"
+    priority = 100
+  }
+}
+
+resource azurerm_route_table "private_route_table" {
+  location = local.location
+  name = "private-route-table"
+  resource_group_name = azurerm_resource_group.main_resource_group.name
+}
+
+resource azurerm_subnet_route_table_association "private_subnet_route_table_association" {
+  route_table_id = azurerm_route_table.private_route_table.id
+  subnet_id = azurerm_subnet.private_subnet.id
+}
+
+resource azurerm_route "private_route_to_outside" {
+  name = "private-route-to-ouside"
+  address_prefix = "0.0.0.0/0"
+  route_table_name = azurerm_route_table.private_route_table.name
+  resource_group_name = azurerm_resource_group.main_resource_group.name
+  next_hop_type = "VirtualAppliance"
+  next_hop_in_ip_address = azurerm_linux_virtual_machine.bastion.private_ip_address
+}
+
+resource azurerm_subnet_network_security_group_association "allow_6443_association" {
+  subnet_id = azurerm_subnet.private_subnet.id
+  network_security_group_id = azurerm_network_security_group.allow_6443.id
 }
 
 resource azurerm_public_ip "bastion_public_ip" {
@@ -75,11 +119,11 @@ resource azurerm_public_ip "bastion_public_ip" {
 
 resource azurerm_network_interface "bastion_ni" {
   location = local.location
-  name = "front-vm-ni"
+  name = "bastion-ni"
   resource_group_name = azurerm_resource_group.main_resource_group.name
 
   ip_configuration {
-    name = "front-vm-ni-ip"
+    name = "bastion-ni-ip"
     public_ip_address_id = azurerm_public_ip.bastion_public_ip.id
     subnet_id = azurerm_subnet.public_subnet.id
     private_ip_address_allocation = "Dynamic"
@@ -88,7 +132,7 @@ resource azurerm_network_interface "bastion_ni" {
 
 resource azurerm_linux_virtual_machine "bastion" {
   location = local.location
-  name = "front-server"
+  name = "bastion"
   resource_group_name = azurerm_resource_group.main_resource_group.name
   size = "Standard_B2ls_v2"
   admin_username = "admin_azure"

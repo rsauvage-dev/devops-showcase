@@ -1,9 +1,6 @@
 plugin: azure.azcollection.azure_rm
 
-hostnames:
-  - name: tag:Name
-    prefix: azure
-    separator: "-"
+auth_source: cli
 
 keyed_groups:
   - key: tags.Role
@@ -15,4 +12,4 @@ keyed_groups:
     separator: azure
 
 compose:
-  ansible_host: "public_ip_address if ec2_tags.Subnet == 'public' else private_ip_address"
+  ansible_host: "public_ip_address if tags.Subnet == 'public' else private_ip_address"

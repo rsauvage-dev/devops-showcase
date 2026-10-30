@@ -18,10 +18,10 @@ module "aws" {
   public_key = tls_private_key.main_key.public_key_openssh
 }
 
-#module "azure" {
-#  source = "./azure"
-#  public_key = tls_private_key.main_key.public_key_openssh
-#}
+module "azure" {
+  source = "./azure"
+  public_key = tls_private_key.main_key.public_key_openssh
+}
 
 output "private_key" {
   value = tls_private_key.main_key.private_key_openssh
@@ -33,7 +33,7 @@ output "aws_bastion_ip" {
 }
 
 output "azure_bastion_ip" {
-  value = "0.1.2.3"
+  value = module.azure.bastion_ip
 }
 
 output "aws_control_plane_ip" {

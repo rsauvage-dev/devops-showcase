@@ -81,11 +81,12 @@ AWS
   - Accessible pour l'instant via NodePort (30050), image push depuis local grace au ssh tunneling (ssh -N -f -L 5000:127.0.0.1:30050 aws-cicd, image taggée 127.0.0.1:5000/...)
 - Décision de ne pas utiliser Ansible pour ajouter des nftable rules pour autoriser les flux entre bastions
   - Overkill pour des commandes ponctuelles sans idempotence
+  
 ### Ansible
 
 - nécessite installation de pipx pour que l'environnement soit séparé
 - Installation de Ansible-posix : ansible-galaxy collection install ansible-posix
-- Installation de Ansible-posix : ansible-galaxy collection install amazon.aws
+- Installation de amazon.aws : ansible-galaxy collection install amazon.aws
   - nécessite pipx inject ansible-core boto3 botocore
     - pipx -> environnement isolé, ce que ne fait pas pip
 - Pour les chemins de fichiers, ansible va les chercher relativement à plusieurs emplacements (fichier role, playbook, racine du projet...)

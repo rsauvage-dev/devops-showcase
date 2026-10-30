@@ -1,6 +1,8 @@
 - name: worker servers configuration
   hosts: worker
   become: true
+  vars:
+    kubernetes_join_command: "{{ hostvars['aws-control-plane']['private_kubeadm_join_command'] if 'aws-worker' in group_names else hostvars['aws-control-plane']['public_kubeadm_join_command'] }}"
 
   roles:
     - role: nftables_file
@@ -46,7 +48,7 @@
 
     - name: Join cluster when kubelet conf not present
       ansible.builtin.command:
-        cmd: "{{ hostvars['aws-control-plane']['kubeadm_join_command'] }} --node-name {{ inventory_hostname }}"
+        cmd: "{{ kubernetes_join_command }} --node-name {{ inventory_hostname }}"
       when: not kubelet_conf.stat.exists
 
     - name: Ensure /opt/data directory exists
