@@ -1,13 +1,18 @@
 plugin: azure.azcollection.azure_rm
 
 hostnames:
-  - tag:Name
-
-groups:
-  aws: true
+  - name: tag:Name
+    prefix: azure
+    separator: "-"
 
 keyed_groups:
   - key: tags.Role
+    prefix: azure
+  - key: tags.role
+    prefix: ""
     separator: ""
   - key: tags.Subnet
-    separator: ""
+    separator: azure
+
+compose:
+  ansible_host: "public_ip_address if ec2_tags.Subnet == 'public' else private_ip_address"
