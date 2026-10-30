@@ -153,3 +153,7 @@ AWS
   - Similer de la charge en lecture et en écriture
   - Détecter qui est le bottleneck (web ou BDD), et scaler le deployment ou le statefulset, en fonction
   - Monitorer pour déclencher le scaling / prouver qu'il était nécessaire, prouver qu'il est efficace
+
+## En cours
+
+Modification nftables du bastion pour pouvoir faire du dstnat (un appel d'un worker d'azure doit pouvoir joindre le controle plane sur aws)

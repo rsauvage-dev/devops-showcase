@@ -4,13 +4,21 @@ table inet filter {
 
         iif lo accept
         ct state established,related accept
-        tcp dport 22 accept
+        ip saddr {{ home_public_ip }} tcp dport 22 accept
+    }
+
+    chain forward {
+        ip saddr { 10.0.0.0/28, 10.0.1.0/24 } accept
     }
 }
 
 table ip nat {
-  chain postrouting {
-    type nat hook postrouting priority srcnat; policy accept;
-    ip saddr { 10.0.0.0/28, 10.0.1.0/24 } masquerade
-  }
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        ip saddr { 10.0.0.0/28, 10.0.1.0/24 } masquerade
+    }
+
+    chain prerouting {
+        type nat hook prerouting priority dstnat; policy accept;
+    }
 }

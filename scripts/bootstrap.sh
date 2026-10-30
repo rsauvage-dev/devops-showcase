@@ -3,9 +3,9 @@ set -Eeuo pipefail
 SCRIPT_DIR=$(dirname "$0")
 
 PRIVATE_KEY_FILE=$(mktemp)
-#trap 'rm -f "$PRIVATE_KEY"' EXIT
+#trap 'rm -f "$PRIVATE_KEY_FILE"' EXIT
 
-HOME_PUBLIC_IP="162.120.187.5"
+HOME_PUBLIC_IP="2.13.134.243"
 
 # aws login
 terraform -chdir=$SCRIPT_DIR/../terraform destroy -auto-approve
@@ -28,10 +28,9 @@ sleep 10s
 ANSIBLE_CONFIG=$SCRIPT_DIR/../ansible/ansible.cfg ansible-playbook \
   $SCRIPT_DIR/../ansible/playbooks/site.yaml \
   -e "home_public_ip=$HOME_PUBLIC_IP" \
-  -e "private_key_file=$PRIVATE_KEY"
+  -e "private_key_file=$PRIVATE_KEY_FILE"
 
 AWS_BASTION_IP=$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw aws_bastion_ip)
-AZURE_BASTION_IP=$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw aws_bastion_ip)
-echo "admin@${AWS_BASTION_IP}"
-ssh "admin@${AWS_BASTION_IP}" "sudo nft add rule inet filter input ip saddr ${AZURE_BASTION_IP} accept"
-echo $PRIVATE_KEY
+AZURE_BASTION_IP=$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw azure_bastion_ip)
+ssh -i "$PRIVATE_KEY_FILE" "admin@${AWS_BASTION_IP}" "sudo nft add rule inet filter input ip saddr ${AZURE_BASTION_IP} accept"
+ssh -i "$PRIVATE_KEY_FILE" "admin@${AWS_BASTION_IP}" "sudo nft add rule ip nat prerouting ip saddr ${AZURE_BASTION_IP} accept"

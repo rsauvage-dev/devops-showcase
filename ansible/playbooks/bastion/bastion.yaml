@@ -7,9 +7,6 @@
       vars:
         file_path: nftables.j2
         home_public_ip: "{{ home_public_ip }}"
-    - role: containerd
-      vars:
-        containerd_config_systemdcgroup: true
 
   tasks:
     - name: Set IPv4 forwarding true
