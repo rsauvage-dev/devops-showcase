@@ -11,11 +11,10 @@ hostnames:
 keyed_groups:
   - key: ec2_tags.Role
     prefix: aws
-  - key: ec2_tags.Role
-    prefix: ""
-    separator: ""
+    parent_group: aws
   - key: ec2_tags.Subnet
     prefix: aws
+    parent_group: aws
 
 compose:
   public_ip_address: public_ip_address

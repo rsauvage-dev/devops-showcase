@@ -9,8 +9,7 @@ hostnames:
 keyed_groups:
   - key: tags.Role
     prefix: azure
-  - key: tags.Role
-    prefix: ""
-    separator: ""
+    parent_group: azure
   - key: tags.Subnet
     prefix: azure
+    parent_group: azure

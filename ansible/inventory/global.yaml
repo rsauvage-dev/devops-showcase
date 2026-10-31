@@ -1,0 +1,13 @@
+all:
+  children:
+    bastion:
+      children:
+        aws_bastion:
+        azure_bastion:
+    control_plane:
+      children:
+        aws_control_plane:
+    worker:
+      children:
+        aws_worker:
+        azure_worker:

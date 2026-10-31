@@ -1,1 +1,1 @@
-ansible_ssh_common_args: "-o ProxyCommand=\"ssh -W %h:%p -i {{ private_key_file }} {{ hostvars['azure_bastion']['ansible_user'] }}@{{ hostvars['azure_bastion']['ansible_host'] }}\""
+ansible_ssh_common_args: "-o ProxyCommand=\"ssh -W %h:%p -i {{ private_key_file }} {{ hostvars['azure-bastion']['ansible_user'] }}@{{ hostvars['azure-bastion']['ansible_host'] }}\""

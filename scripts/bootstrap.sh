@@ -8,11 +8,10 @@ PRIVATE_KEY_FILE=$(mktemp)
 HOME_PUBLIC_IP="2.13.134.243"
 
 # aws login
-terraform -chdir=$SCRIPT_DIR/../terraform destroy -auto-approve
-terraform -chdir=$SCRIPT_DIR/../terraform apply -auto-approve
+terraform -chdir=$SCRIPT_DIR/../terraform destroy -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
+terraform -chdir=$SCRIPT_DIR/../terraform apply -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
 terraform -chdir=$SCRIPT_DIR/../terraform output -raw private_key > $PRIVATE_KEY_FILE
 chmod 600 $PRIVATE_KEY_FILE
-# terraform -chdir=$SCRIPT_DIR/../terraform output -json | jq -r ".front_server_ip.value" | xargs -I {} sed -i '/^Host aws-front$/,/^Host / { /^Host /! s/^\([[:space:]]*HostName[[:space:]]*\).*/\1{}/; }' ~/.ssh/config
 
 # xargs -I {} : remplace les {} dans la commande à suivre par stdin
 # sed : -i : remplace dans le fichier, avant { ... } : définit plage d'adresse, dans { ... } : définit le remplacement

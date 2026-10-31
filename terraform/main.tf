@@ -16,11 +16,13 @@ resource "tls_private_key" "main_key" {
 module "aws" {
   source = "./aws"
   public_key = tls_private_key.main_key.public_key_openssh
+  home_ip = var.home_ip
 }
 
 module "azure" {
   source = "./azure"
   public_key = tls_private_key.main_key.public_key_openssh
+  home_ip = var.home_ip
 }
 
 output "private_key" {
