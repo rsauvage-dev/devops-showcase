@@ -30,6 +30,17 @@ resource azurerm_route_table "private_route_table" {
   resource_group_name = azurerm_resource_group.main_resource_group.name
 }
 
+resource azurerm_route_table "public_route_table" {
+  location = local.location
+  name = "public-route-table"
+  resource_group_name = azurerm_resource_group.main_resource_group.name
+}
+
+resource azurerm_subnet_route_table_association "public_route_table_association" {
+  route_table_id = azurerm_route_table.public_route_table.id
+  subnet_id = azurerm_subnet.public_subnet.id
+}
+
 resource azurerm_subnet_route_table_association "private_subnet_route_table_association" {
   route_table_id = azurerm_route_table.private_route_table.id
   subnet_id = azurerm_subnet.private_subnet.id
@@ -37,7 +48,7 @@ resource azurerm_subnet_route_table_association "private_subnet_route_table_asso
 
 resource azurerm_route "route_all_to_bastion_from_private" {
   resource_group_name = azurerm_resource_group.main_resource_group.name
-  name = "private-route-to-ouside"
+  name = "all-to-bastion-from-private"
   address_prefix = "0.0.0.0/0"
   route_table_name = azurerm_route_table.private_route_table.name
   next_hop_type = "VirtualAppliance"
@@ -46,9 +57,9 @@ resource azurerm_route "route_all_to_bastion_from_private" {
 
 resource azurerm_route "route_all_to_internet_from_public" {
   resource_group_name = azurerm_resource_group.main_resource_group.name
-  name = "private-route-to-ouside"
+  name = "all-to-internet-from-public"
   address_prefix = "0.0.0.0/0"
-  route_table_name = azurerm_route_table.private_route_table.name
+  route_table_name = azurerm_route_table.public_route_table.name
   next_hop_type = "Internet"
 }
 
@@ -79,17 +90,17 @@ resource azurerm_network_security_group "public" {
     source_port_range = "*"
     destination_address_prefix = "*"
     destination_port_range = "*"
-    priority = 100
+    priority = 101
   }
 
   security_rule {
-    name = "allow-all-from-private"
+    name = "allow-all-to-outside"
     access = "Allow"
     direction = "Outbound"
     protocol = "*"
     source_address_prefix = "*"
     source_port_range = "*"
-    destination_address_prefix = "0.0.0.0"
+    destination_address_prefix = "*"
     destination_port_range = "*"
     priority = 100
   }
@@ -118,7 +129,7 @@ resource azurerm_network_security_group "private" {
   }
 
   security_rule {
-    name = "allow-ssh-from-private"
+    name = "allow-all-from-private"
     access = "Allow"
     direction = "Inbound"
     protocol = "*"
@@ -126,11 +137,11 @@ resource azurerm_network_security_group "private" {
     source_port_range = "*"
     destination_address_prefix = "*"
     destination_port_range = "*"
-    priority = 100
+    priority = 101
   }
 
   security_rule {
-    name = "allow-ssh-from-private"
+    name = "allow-all-to-private"
     access = "Allow"
     direction = "Outbound"
     protocol = "*"
@@ -147,29 +158,6 @@ resource azurerm_subnet_network_security_group_association "private" {
   network_security_group_id = azurerm_network_security_group.private.id
 }
 
-resource azurerm_network_security_group "allow_6443" {
-  resource_group_name = azurerm_resource_group.main_resource_group.name
-  location = local.location
-  name = "private-nsg"
-
-  security_rule {
-    access = "Allow"
-    direction = "Outbound"
-    name = "allow-6443"
-    protocol = "Tcp"
-    source_address_prefixes = azurerm_subnet.private_subnet.address_prefixes
-    source_port_range = "*"
-    destination_address_prefix = "*"
-    destination_port_range = "6443"
-    priority = 100
-  }
-}
-
-resource azurerm_subnet_network_security_group_association "allow_6443_association" {
-  subnet_id = azurerm_subnet.private_subnet.id
-  network_security_group_id = azurerm_network_security_group.allow_6443.id
-}
-
 ######## Public IP ############
 resource azurerm_public_ip "bastion_public_ip" {
   location = local.location
@@ -183,6 +171,8 @@ resource azurerm_network_interface "bastion_ni" {
   location = local.location
   name = "bastion-ni"
   resource_group_name = azurerm_resource_group.main_resource_group.name
+
+  ip_forwarding_enabled = true
 
   ip_configuration {
     name = "bastion-ni-ip"

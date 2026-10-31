@@ -160,4 +160,4 @@ AWS
 
 ## En cours
 
-Modification nftables du bastion pour pouvoir faire du dstnat (un appel d'un worker d'azure doit pouvoir joindre le controle plane sur aws)
+Autoriser AWS bastion et private à recevoir les requêtes coté azure 
