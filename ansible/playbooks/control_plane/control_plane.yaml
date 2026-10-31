@@ -12,6 +12,13 @@
         containerd_config_systemdcgroup: true
 
   tasks:
+    - name: Ensute /etc/hosts has control plane host
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '.*control-plane\.cluster$'
+        line: "127.0.0.1 control-plane.cluster"
+        state: present
+
     - name: Set IPv4 forwarding true
       ansible.posix.sysctl:
         name: net.ipv4.ip_forward
@@ -188,17 +195,7 @@
 
     - name: Add the command stdout as a fact on this host
       ansible.builtin.set_fact:
-        private_kubeadm_join_command: "{{ kubeadm_join_command.stdout }}"
-
-    - name: Create a public ip version of the print join command
-      ansible.builtin.command:
-        cmd: echo "{{ kubeadm_join_command.stdout }}" | sed "s/{{ private_ip_address }}/{{ public_ip_address }}/"
-      register: public_kubeadm_join_command
-
-
-    - name: Add the public version of the command as a fact on this host
-      ansible.builtin.set_fact:
-        public_kubeadm_join_command: "{{ public_kubeadm_join_command.stdout }}"
+        kubeadm_join_command: "{{ kubeadm_join_command.stdout }}"
 
     - name: Ensure /opt/data exists
       ansible.builtin.file:

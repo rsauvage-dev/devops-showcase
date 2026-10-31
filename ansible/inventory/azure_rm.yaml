@@ -2,14 +2,15 @@ plugin: azure.azcollection.azure_rm
 
 auth_source: cli
 
+hostnames:
+  - "'azure-' + tags.Name"
+  - default
+
 keyed_groups:
   - key: tags.Role
     prefix: azure
-  - key: tags.role
+  - key: tags.Role
     prefix: ""
     separator: ""
   - key: tags.Subnet
-    separator: azure
-
-compose:
-  ansible_host: "public_ip_address if tags.Subnet == 'public' else private_ip_address"
+    prefix: azure

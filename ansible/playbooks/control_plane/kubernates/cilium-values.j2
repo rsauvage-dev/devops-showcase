@@ -4,7 +4,7 @@ ipam:
       - 10.0.1.0/24
     clusterPoolIPv4MaskSize: 28
 kubeProxyReplacement: true
-k8sServiceHost: {{ private_ip_address }}
+k8sServiceHost: control-plane.cluster
 k8sServicePort: 6443
 bpf:
   masquerade: true

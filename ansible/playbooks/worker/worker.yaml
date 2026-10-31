@@ -2,7 +2,7 @@
   hosts: worker
   become: true
   vars:
-    kubernetes_join_command: "{{ hostvars['aws-control-plane']['private_kubeadm_join_command'] if 'aws-worker' in group_names else hostvars['aws-control-plane']['public_kubeadm_join_command'] }}"
+    control_plane_ip: "{{ hostvars['aws-control-plane']['private_ip_address'] if 'aws_worker' in group_names else hostvars['aws-bastion']['public_ip_address'] }}"
 
   roles:
     - role: nftables_file
@@ -14,6 +14,13 @@
         containerd_config_systemdcgroup: true
 
   tasks:
+    - name: Ensute /etc/hosts has control plane host
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '.*control-plane\.cluster$'
+        line: "{{ control_plane_ip }} control-plane.cluster"
+        state: present
+
     - name: Set IPv4 forwarding true
       ansible.posix.sysctl:
         name: net.ipv4.ip_forward
@@ -48,7 +55,7 @@
 
     - name: Join cluster when kubelet conf not present
       ansible.builtin.command:
-        cmd: "{{ kubernetes_join_command }} --node-name {{ inventory_hostname }}"
+        cmd: "{{ hostvars['aws-control-plane']['kubeadm_join_command'] }} --node-name {{ inventory_hostname }}"
       when: not kubelet_conf.stat.exists
 
     - name: Ensure /opt/data directory exists

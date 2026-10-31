@@ -206,9 +206,9 @@ resource azurerm_linux_virtual_machine "worker_0" {
   }
 
   tags = {
-    Name = "bastion"
-    Role = "bastion"
-    Subnet = "public"
+    Name = "worker-0"
+    Role = "worker"
+    Subnet = "private"
   }
 }
 

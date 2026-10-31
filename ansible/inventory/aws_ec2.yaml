@@ -18,4 +18,6 @@ keyed_groups:
     prefix: aws
 
 compose:
+  public_ip_address: public_ip_address
+  private_ip_address: private_ip_address
   ansible_host: "public_ip_address if ec2_tags.Subnet == 'public' else private_ip_address"
