@@ -1,4 +1,3 @@
-# Définition de l'image des instances
 data "aws_ami" "debian" {
   most_recent = true
 
@@ -10,19 +9,23 @@ data "aws_ami" "debian" {
   owners = ["136693071363"] # Amazon
 }
 
-# Définition de l'instance EC2 bastion
+resource "aws_network_interface" "bastion" {
+  subnet_id = var.public_subnet_id
+}
+
+
 resource "aws_instance" "bastion" {
   ami           = data.aws_ami.debian.id
   instance_type = "t3.micro"
 
-  key_name = aws_key_pair.key_pair.key_name
-  subnet_id = aws_subnet.public.id
+  key_name = var.key_pair_name
+  subnet_id = var.public_subnet_id
   associate_public_ip_address = true
   source_dest_check = false
 
-  vpc_security_group_ids = [
-    aws_security_group.public.id
-  ]
+  primary_network_interface {
+    network_interface_id = aws_network_interface.bastion.id
+  }
 
   tags = {
     Name = "bastion"
@@ -31,7 +34,10 @@ resource "aws_instance" "bastion" {
   }
 }
 
-# Définition de l'instance EC2 de control plane
+resource "aws_network_interface" "control_plane" {
+  subnet_id = var.private_subnet_id
+}
+
 resource "aws_instance" "control_plane" {
   ami           = data.aws_ami.debian.id
   instance_type = "c7i-flex.large"
@@ -41,12 +47,12 @@ resource "aws_instance" "control_plane" {
     volume_type = "gp3"
   }
 
-  key_name = aws_key_pair.key_pair.key_name
-  subnet_id = aws_subnet.private.id
+  key_name = var.key_pair_name
+  subnet_id = var.private_subnet_id
 
-  vpc_security_group_ids = [
-    aws_security_group.private.id
-  ]
+  primary_network_interface {
+    network_interface_id = aws_network_interface.control_plane.id
+  }
 
   tags = {
     Name = "control-plane"
@@ -55,11 +61,15 @@ resource "aws_instance" "control_plane" {
   }
 }
 
-# Définition des instances EC2 workers
+resource "aws_network_interface" "workers" {
+  count = 2
+  subnet_id = var.private_subnet_id
+}
+
 resource "aws_instance" "workers" {
   count = 2
 
-  ami           = data.aws_ami.debian.id
+  ami = data.aws_ami.debian.id
   instance_type = "t3.micro"
 
   root_block_device {
@@ -67,12 +77,12 @@ resource "aws_instance" "workers" {
     volume_type = "gp3"
   }
 
-  key_name = aws_key_pair.key_pair.key_name
-  subnet_id = aws_subnet.private.id
+  key_name = var.key_pair_name
+  subnet_id = var.private_subnet_id
 
-  vpc_security_group_ids = [
-    aws_security_group.private.id
-  ]
+  primary_network_interface {
+    network_interface_id = aws_network_interface.workers[count.index].id
+  }
 
   tags = {
     Name = "worker-${count.index}"

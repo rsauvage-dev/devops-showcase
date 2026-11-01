@@ -3,10 +3,10 @@
   become: true
 
   roles:
-    - role: nftables_file
-      vars:
-        file_path: nftables.j2
-        home_public_ip: "{{ home_public_ip }}"
+    #- role: nftables_file
+    #  vars:
+    #    file_path: nftables.j2
+    #    home_public_ip: "{{ home_public_ip }}"
     - role: containerd
       vars:
         containerd_config_systemdcgroup: true

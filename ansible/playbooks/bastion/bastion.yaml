@@ -17,4 +17,61 @@
         state: present
         reload: true
 
+    - name: Ensure wireguard package present
+      ansible.builtin.apt:
+        name: wireguard
+        state: present
+        update_cache: yes
+
+    - name: Check wireguard private key
+      ansible.builtin.stat:
+        path: /etc/wireguard/privatekey
+      register: wireguard_privatekey
+
+    - name: Generate wireguard private key if wireguard private key not present
+      ansible.builtin.command:
+        cmd: wg genkey
+      register: wireguard_generate_privatekey
+      when: not wireguard_privatekey.stat.exists
+
+    - name: Write wireguard private key if wireguard private key not present
+      ansible.builtin.copy:
+        content: "{{ wireguard_generate_privatekey.stdout }}\n"
+        dest: /etc/wireguard/privatekey
+        owner: root
+        group: root
+        mode: '0600'
+      when: not wireguard_privatekey.stat.exists
+
+    - name: Read wireguard private key
+      ansible.builtin.slurp:
+        src: /etc/wireguard/privatekey
+      register: wireguard_privatekey_content
+
+    - name: Generate wireguard public key
+      ansible.builtin.command:
+        cmd: wg pubkey
+        stdin: "{{ wireguard_privatekey_content.content | b64decode | trim }}"
+      register: wireguard_pubkey
+
+    - name: Add wireguard pubkey as a fact on this host
+      ansible.builtin.set_fact:
+        wireguard_public_key: "{{ wireguard_pubkey.stdout }}"
+
+    - name: Check wireguard conf present
+      ansible.builtin.stat:
+        path: /etc/wireguard/wg0.conf
+      register: wireguard_conf
+
+    - name: Ensure wireguard conf present
+      ansible.builtin.template:
+        src: wg0.j2
+        dest: /etc/wireguard/wg0.conf
+      vars:
+        peers: "{{ wireguard_peer_hosts }}"
+        wireguard_private_key: "{{ wireguard_privatekey_content.content | b64decode | trim }}"
+      when: not wireguard_conf.stat.exists
+
+
+
 

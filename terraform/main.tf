@@ -5,47 +5,127 @@ terraform {
       source  = "hashicorp/tls"
       version = "4.2.1"
     }
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.66.0"
+    }
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "=5.0.0"
+    }
   }
 }
 
-resource "tls_private_key" "main_key" {
+provider "aws" {
+  region = "eu-north-1"
+}
+
+provider "azurerm" {
+  features {}
+  resource_provider_registrations = "core"
+}
+
+resource "tls_private_key" "main" {
   algorithm = "RSA"
   rsa_bits  = 4096
 }
 
-module "aws" {
-  source = "./aws"
-  public_key = tls_private_key.main_key.public_key_openssh
-  home_ip = var.home_ip
+module "aws_core" {
+  source = "./modules/aws/core"
+  public_key = tls_private_key.main.public_key_openssh
 }
 
-module "azure" {
-  source = "./azure"
-  public_key = tls_private_key.main_key.public_key_openssh
+module "aws_network" {
+  source = "./modules/aws/network"
+}
+
+module "aws_vm" {
+  source  = "./modules/aws/vm"
+  private_subnet_id = module.aws_network.private_subnet_id
+  public_subnet_id = module.aws_network.public_subnet_id
+  key_pair_name = module.aws_core.key_pair_name
+}
+
+module "aws_route" {
+  source = "./modules/aws/route"
+  vpc_id = module.aws_network.vpc_id
+  private_subnet_id = module.aws_network.private_subnet_id
+  public_subnet_id = module.aws_network.public_subnet_id
+  bastion_network_interface_id = module.aws_vm.bastion_network_interface_id
+  internet_gateway_id = module.aws_network.internet_gateway_id
+}
+
+module "azure_core" {
+  source = "./modules/azure/core"
+}
+
+module "azure_network" {
+  source = "./modules/azure/network"
+  location = module.azure_core.location
+  main_resource_group_name = module.azure_core.main_resource_groupe_name
+}
+
+module "azure_vm" {
+  source = "./modules/azure/vm"
+  location = module.azure_core.location
+  main_resource_group_name = module.azure_core.main_resource_groupe_name
+  bastion_public_ip_id = module.azure_network.bastion_public_ip_id
+  private_subnet_id = module.azure_network.private_subnet_id
+  public_subnet_id = module.azure_network.public_subnet_id
+  public_key = tls_private_key.main.public_key_openssh
+}
+
+module "azure_route" {
+  source = "./modules/azure/route"
+  location = module.azure_core.location
+  main_resource_group_name = module.azure_core.main_resource_groupe_name
+  bastion_private_ip_address = module.azure_vm.bastion_private_ip_address
+  private_subnet_id = module.azure_network.private_subnet_id
+  public_subnet_id = module.azure_network.public_subnet_id
+}
+
+module "aws_security" {
+  source = "./modules/aws/security"
+  azure_bastion_ip = module.azure_network.bastion_public_ip_address
+  vpc_id = module.aws_network.vpc_id
+  bastion_network_interface_id = module.aws_vm.bastion_network_interface_id
+  bastion_private_ip = module.aws_vm.bastion_private_ip
+  control_plane_network_interface_id = module.aws_vm.control_plane_network_interface_id
   home_ip = var.home_ip
+  private_subnet_cidr_block = module.aws_network.private_subnet_cidr_block
+  workers_network_interface_id = module.aws_vm.workers_network_interface_id
+}
+
+module "azure_security" {
+  source = "./modules/azure/security"
+  location = module.azure_core.location
+  main_resource_group_name = module.azure_core.main_resource_groupe_name
+  aws_bastion_ip = module.aws_vm.bastion_public_ip
+  bastion_network_interface_id = module.azure_vm.bastion_network_interface_id
+  bastion_public_ip_address = module.azure_network.bastion_public_ip_address
+  home_ip = var.home_ip
+  private_subnet_address_prefixes = module.azure_network.private_subnet_address_prefixes
+  workers_network_interfaces_ids = module.azure_vm.workers_network_interfaces_ids
+  workers_private_ip_addresses = module.azure_vm.workers_private_ip_addresses
 }
 
 output "private_key" {
-  value = tls_private_key.main_key.private_key_openssh
+  value = tls_private_key.main.private_key_openssh
   sensitive = true
 }
 
 output "aws_bastion_ip" {
-  value = module.aws.bastion_ip
+  value = module.aws_vm.bastion_public_ip
 }
 
 output "azure_bastion_ip" {
-  value = module.azure.bastion_ip
+  value = module.azure_network.bastion_public_ip_address
 }
 
 output "aws_control_plane_ip" {
-  value = module.aws.control_plane_ip
+  value = module.aws_vm.control_plane_private_ip
 }
 
 output "aws_workers_ips" {
-  value = module.aws.workers_ips
+  value = module.aws_vm.workers_private_ips
 }
-
-#output "front_vm_public_ip" {
-#  value = module.azure.front_vm_public_ip
-#}

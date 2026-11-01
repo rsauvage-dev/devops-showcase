@@ -13,3 +13,6 @@ keyed_groups:
   - key: tags.Subnet
     prefix: azure
     parent_group: azure
+
+compose:
+  ansible_host: "public_ipv4_address | first if tags.Subnet == 'public' else private_ipv4_addresses | first"

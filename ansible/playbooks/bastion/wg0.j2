@@ -1,0 +1,13 @@
+[Interface]
+Address = {{ wireguard_address }}
+ListenPort = 51820
+PrivateKey = {{ wireguard_private_key }}
+
+{% for peer in peers %}
+[Peer]
+PublicKey = {{ hostvars[peer.host]['wireguard_public_key'] }}
+Endpoint = {{ hostvars[peer.host]['ansible_host'] }}:51820
+AllowedIPs = {{ peer.allowed_ips }}
+PersistentKeepalive = 25
+
+{% endfor %}

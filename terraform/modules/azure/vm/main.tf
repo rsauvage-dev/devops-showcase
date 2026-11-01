@@ -1,12 +1,12 @@
 resource azurerm_linux_virtual_machine "bastion" {
-  location = local.location
+  location = var.location
   name = "bastion"
-  resource_group_name = azurerm_resource_group.main_resource_group.name
+  resource_group_name = var.main_resource_group_name
   size = "Standard_B2ls_v2"
   admin_username = "admin_azure"
 
   network_interface_ids = [
-    azurerm_network_interface.bastion_ni.id
+    azurerm_network_interface.bastion.id
   ]
 
   source_image_reference {
@@ -33,27 +33,46 @@ resource azurerm_linux_virtual_machine "bastion" {
   }
 }
 
-resource azurerm_network_interface "worker_0_ni" {
-  location = local.location
-  name = "worker-0-ni"
-  resource_group_name = azurerm_resource_group.main_resource_group.name
+resource azurerm_network_interface "bastion" {
+  location = var.location
+  name = "bastion-ni"
+  resource_group_name = var.main_resource_group_name
+
+  ip_forwarding_enabled = true
 
   ip_configuration {
-    name = "worker-0-ni-ip"
-    subnet_id = azurerm_subnet.private_subnet.id
+    name = "bastion-ni-ip"
+    public_ip_address_id = var.bastion_public_ip_id
+    subnet_id = var.public_subnet_id
     private_ip_address_allocation = "Dynamic"
   }
 }
 
-resource azurerm_linux_virtual_machine "worker_0" {
-  location = local.location
-  name = "worker-0"
-  resource_group_name = azurerm_resource_group.main_resource_group.name
+resource azurerm_network_interface "workers" {
+  count = 1
+
+  location = var.location
+  name = "worker-${count.index}-ni"
+  resource_group_name = var.main_resource_group_name
+
+  ip_configuration {
+    name = "worker-${count.index}-ni-ip"
+    subnet_id = var.private_subnet_id
+    private_ip_address_allocation = "Dynamic"
+  }
+}
+
+resource azurerm_linux_virtual_machine "workers" {
+  count = 1
+
+  location = var.location
+  name = "worker-${count.index}"
+  resource_group_name = var.main_resource_group_name
   size = "Standard_B2ls_v2"
   admin_username = "admin_azure"
 
   network_interface_ids = [
-    azurerm_network_interface.worker_0_ni.id
+    azurerm_network_interface.workers[count.index].id
   ]
 
   source_image_reference {
@@ -74,7 +93,7 @@ resource azurerm_linux_virtual_machine "worker_0" {
   }
 
   tags = {
-    Name = "worker-0"
+    Name = "worker-${count.index}"
     Role = "worker"
     Subnet = "private"
   }
