@@ -34,6 +34,10 @@ variable "workers_network_interfaces_ids" {
   type = list(string)
 }
 
+variable "aws_private_subnet_address_prefix" {
+  type = string
+}
+
 variable "private_subnet_address_prefix" {
   type = string
 }

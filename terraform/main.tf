@@ -107,6 +107,7 @@ module "azure_security" {
   bastion_private_ip_address = module.azure_vm.bastion_private_ip_address
   home_ip = var.home_ip
   private_subnet_address_prefix = module.azure_network.private_subnet_address_prefix
+  aws_private_subnet_address_prefix = module.aws_network.private_subnet_cidr_block
   workers_network_interfaces_ids = module.azure_vm.workers_network_interfaces_ids
   workers_private_ip_addresses = module.azure_vm.workers_private_ip_addresses
 }

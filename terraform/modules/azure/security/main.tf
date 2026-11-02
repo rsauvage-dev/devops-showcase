@@ -65,6 +65,10 @@ resource azurerm_network_interface_security_group_association "bastion" {
   network_interface_id = var.bastion_network_interface_id
 }
 
+locals {
+  private_subnets = toset([var.private_subnet_address_prefix, var.aws_private_subnet_address_prefix, "10.0.1.0/24"])
+}
+
 resource azurerm_network_security_group "workers" {
   count = 1
   resource_group_name = var.main_resource_group_name
@@ -88,7 +92,7 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Tcp"
-    source_address_prefix = var.private_subnet_address_prefix
+    source_address_prefixes = local.private_subnets
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "10250"
@@ -100,7 +104,7 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Udp"
-    source_address_prefix = var.private_subnet_address_prefix
+    source_address_prefixes = local.private_subnets
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "8472"
@@ -112,7 +116,7 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Tcp"
-    source_address_prefix = var.private_subnet_address_prefix
+    source_address_prefixes = local.private_subnets
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "4240"
@@ -124,7 +128,7 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Tcp"
-    source_address_prefix = var.private_subnet_address_prefix
+    source_address_prefixes = local.private_subnets
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "4244"
@@ -136,7 +140,7 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Icmp"
-    source_address_prefix = var.private_subnet_address_prefix
+    source_address_prefixes = local.private_subnets
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "*"
