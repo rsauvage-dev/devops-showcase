@@ -9,7 +9,6 @@ resource azurerm_subnet "private" {
   resource_group_name = var.main_resource_group_name
   name = "private-subnet"
   virtual_network_name = azurerm_virtual_network.main.name
-
   address_prefixes = ["10.0.0.32/28"]
 }
 

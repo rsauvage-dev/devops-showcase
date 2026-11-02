@@ -14,13 +14,6 @@
         containerd_config_systemdcgroup: true
 
   tasks:
-    - name: Ensute /etc/hosts has control plane host
-      ansible.builtin.lineinfile:
-        path: /etc/hosts
-        regexp: '.*control-plane\.cluster$'
-        line: "{{ control_plane_ip }} control-plane.cluster"
-        state: present
-
     - name: Set IPv4 forwarding true
       ansible.posix.sysctl:
         name: net.ipv4.ip_forward
@@ -62,6 +55,6 @@
       ansible.builtin.file:
         path: /opt/data
         state: directory
-        owner: admin
-        group: admin
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: '0755'

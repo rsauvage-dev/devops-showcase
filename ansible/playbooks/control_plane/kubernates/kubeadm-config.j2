@@ -8,10 +8,7 @@ skipPhases:
 apiVersion: kubeadm.k8s.io/v1beta4
 kind: ClusterConfiguration
 kubernetesVersion: v1.37.0
-controlPlaneEndpoint: "control-plane.cluster:6443"
-apiServer:
-  certSANs:
-    - "control-plane.cluster"
+controlPlaneEndpoint: "{{ private_ip_address }}:6443"
 networking:
   serviceSubnet: 10.0.2.0/24
 ---

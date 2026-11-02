@@ -5,7 +5,7 @@
   roles:
     - role: nftables_file
       vars:
-        file_path: nftables.j2
+        file_path: "{{ nftables_file_path }}"
         home_public_ip: "{{ home_public_ip }}"
 
   tasks:
@@ -65,12 +65,23 @@
 
     - name: Ensure wireguard conf present
       ansible.builtin.template:
-        src: wg0.j2
+        src: "{{ wireguard_file_path }}"
         dest: /etc/wireguard/wg0.conf
       vars:
-        peers: "{{ wireguard_peer_hosts }}"
         wireguard_private_key: "{{ wireguard_privatekey_content.content | b64decode | trim }}"
       when: not wireguard_conf.stat.exists
+
+    - name: Check wireguard wg0 interface
+      ansible.builtin.command:
+        cmd: wg show wg0
+      register: wg_show_wg0
+      changed_when: false
+      failed_when: false
+
+    - name: Enable wireguard wg0 interface
+      ansible.builtin.command:
+        cmd: wg-quick up wg0
+      when: wg_show_wg0.rc != 0
 
 
 

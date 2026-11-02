@@ -14,6 +14,10 @@ variable "azure_bastion_ip" {
   type = string
 }
 
+variable "azure_private_subnet_cidr" {
+  type = string
+}
+
 variable "bastion_network_interface_id" {
   type = string
 }

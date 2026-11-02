@@ -18,6 +18,10 @@ variable "bastion_public_ip_address" {
   type = string
 }
 
+variable "bastion_private_ip_address" {
+  type = string
+}
+
 variable "bastion_network_interface_id" {
   type = string
 }
@@ -30,6 +34,6 @@ variable "workers_network_interfaces_ids" {
   type = list(string)
 }
 
-variable "private_subnet_address_prefixes" {
-  type = list(string)
+variable "private_subnet_address_prefix" {
+  type = string
 }

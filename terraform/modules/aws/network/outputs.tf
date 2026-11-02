@@ -7,7 +7,7 @@ output "private_subnet_id" {
 }
 
 output "public_subnet_id" {
-  value = aws_subnet.private.id
+  value = aws_subnet.public.id
 }
 
 output "internet_gateway_id" {

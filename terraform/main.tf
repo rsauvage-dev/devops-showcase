@@ -87,6 +87,7 @@ module "azure_route" {
 module "aws_security" {
   source = "./modules/aws/security"
   azure_bastion_ip = module.azure_network.bastion_public_ip_address
+  azure_private_subnet_cidr = module.azure_network.private_subnet_address_prefix
   vpc_id = module.aws_network.vpc_id
   bastion_network_interface_id = module.aws_vm.bastion_network_interface_id
   bastion_private_ip = module.aws_vm.bastion_private_ip
@@ -103,8 +104,9 @@ module "azure_security" {
   aws_bastion_ip = module.aws_vm.bastion_public_ip
   bastion_network_interface_id = module.azure_vm.bastion_network_interface_id
   bastion_public_ip_address = module.azure_network.bastion_public_ip_address
+  bastion_private_ip_address = module.azure_vm.bastion_private_ip_address
   home_ip = var.home_ip
-  private_subnet_address_prefixes = module.azure_network.private_subnet_address_prefixes
+  private_subnet_address_prefix = module.azure_network.private_subnet_address_prefix
   workers_network_interfaces_ids = module.azure_vm.workers_network_interfaces_ids
   workers_private_ip_addresses = module.azure_vm.workers_private_ip_addresses
 }

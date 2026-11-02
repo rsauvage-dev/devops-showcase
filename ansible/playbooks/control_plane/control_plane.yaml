@@ -12,13 +12,6 @@
         containerd_config_systemdcgroup: true
 
   tasks:
-    - name: Ensute /etc/hosts has control plane host
-      ansible.builtin.lineinfile:
-        path: /etc/hosts
-        regexp: '.*control-plane\.cluster$'
-        line: "127.0.0.1 control-plane.cluster"
-        state: present
-
     - name: Set IPv4 forwarding true
       ansible.posix.sysctl:
         name: net.ipv4.ip_forward
@@ -74,8 +67,8 @@
       ansible.builtin.file:
         path: /home/admin/.kube
         state: directory
-        owner: admin
-        group: admin
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: '0755'
 
     - name: Ensure /home/admin/.kube/config exists
@@ -83,8 +76,8 @@
         remote_src: true
         src: /etc/kubernetes/admin.conf
         dest: /home/admin/.kube/config
-        owner: admin
-        group: admin
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
 
     - name: Check kubernetes gateway CRDs
       become: false
@@ -109,8 +102,8 @@
       ansible.builtin.copy:
         src: kubernates/cilium-cli-install.sh
         dest: /home/admin/cilium-cli-install.sh
-        owner: admin
-        group: admin
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: '0644'
       when: not cilium_cli_bin.stat.exists
 
@@ -136,8 +129,8 @@
       ansible.builtin.template:
         src: kubernates/cilium-values.j2
         dest: /home/admin/cilium-values.yaml
-        owner: admin
-        group: admin
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: '0644'
       when: cilium_daemonset.rc != 0
 
@@ -167,8 +160,8 @@
       ansible.builtin.copy:
         src: kubernates/hubble-cli-install.sh
         dest: /home/admin/hubble-cli-install.sh
-        owner: admin
-        group: admin
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: '0644'
       when: not hubble_cli_bin.stat.exists
 
@@ -201,16 +194,16 @@
       ansible.builtin.file:
         path: /opt/data
         state: directory
-        owner: admin
-        group: admin
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: '0755'
 
     - name: Ensure kubernates resources directory is present
       ansible.builtin.copy:
         src: kubernates/resources
         dest: /home/admin
-        owner: admin
-        group: admin
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: '0644'
 
     - name: Apply kubernates resources

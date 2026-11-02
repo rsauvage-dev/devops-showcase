@@ -9,10 +9,6 @@ data "aws_ami" "debian" {
   owners = ["136693071363"] # Amazon
 }
 
-resource "aws_network_interface" "bastion" {
-  subnet_id = var.public_subnet_id
-}
-
 
 resource "aws_instance" "bastion" {
   ami           = data.aws_ami.debian.id
@@ -23,19 +19,11 @@ resource "aws_instance" "bastion" {
   associate_public_ip_address = true
   source_dest_check = false
 
-  primary_network_interface {
-    network_interface_id = aws_network_interface.bastion.id
-  }
-
   tags = {
     Name = "bastion"
     Role = "bastion"
     Subnet = "public"
   }
-}
-
-resource "aws_network_interface" "control_plane" {
-  subnet_id = var.private_subnet_id
 }
 
 resource "aws_instance" "control_plane" {
@@ -50,20 +38,11 @@ resource "aws_instance" "control_plane" {
   key_name = var.key_pair_name
   subnet_id = var.private_subnet_id
 
-  primary_network_interface {
-    network_interface_id = aws_network_interface.control_plane.id
-  }
-
   tags = {
     Name = "control-plane"
     Role = "control-plane"
     Subnet = "private"
   }
-}
-
-resource "aws_network_interface" "workers" {
-  count = 2
-  subnet_id = var.private_subnet_id
 }
 
 resource "aws_instance" "workers" {
@@ -79,10 +58,6 @@ resource "aws_instance" "workers" {
 
   key_name = var.key_pair_name
   subnet_id = var.private_subnet_id
-
-  primary_network_interface {
-    network_interface_id = aws_network_interface.workers[count.index].id
-  }
 
   tags = {
     Name = "worker-${count.index}"

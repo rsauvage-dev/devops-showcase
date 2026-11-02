@@ -13,7 +13,7 @@ resource azurerm_network_security_rule "allow_ssh_to_bastion_from_home" {
   protocol = "Tcp"
   source_address_prefix = var.home_ip
   source_port_range = "*"
-  destination_address_prefix = var.bastion_public_ip_address
+  destination_address_prefix = var.bastion_private_ip_address
   destination_port_range = "22"
   priority = 100
 }
@@ -25,25 +25,25 @@ resource azurerm_network_security_rule "allow_wireguard_to_bastion_from_aws_bast
   access = "Allow"
   direction = "Inbound"
   protocol = "Tcp"
-  source_address_prefix = var.home_ip
+  source_address_prefix = var.aws_bastion_ip
   source_port_range = "*"
-  destination_address_prefix = var.aws_bastion_ip
+  destination_address_prefix = var.bastion_private_ip_address
   destination_port_range = "51820"
-  priority = 100
+  priority = 101
 }
 
-resource azurerm_network_security_rule "allow_all_to_bastion_from_private" {
+resource azurerm_network_security_rule "allow_all_to_everywhere_from_private" {
   resource_group_name = var.main_resource_group_name
-  name = "allow_all_to_bstn_from_private"
+  name = "allow_all_to_ew_from_private"
   network_security_group_name = azurerm_network_security_group.bastion.name
   access = "Allow"
   direction = "Inbound"
-  protocol = "Tcp"
-  source_address_prefix = var.home_ip
+  protocol = "*"
+  source_address_prefix = var.private_subnet_address_prefix
   source_port_range = "*"
-  destination_address_prefixes = var.private_subnet_address_prefixes
-  destination_port_range = "51820"
-  priority = 100
+  destination_address_prefix = "*"
+  destination_port_range = "*"
+  priority = 102
 }
 
 resource azurerm_network_security_rule "allow_all_from_bastion_to_everywhere" {
@@ -53,7 +53,7 @@ resource azurerm_network_security_rule "allow_all_from_bastion_to_everywhere" {
   access = "Allow"
   direction = "Outbound"
   protocol = "*"
-  source_address_prefix = var.bastion_public_ip_address
+  source_address_prefix = var.bastion_private_ip_address
   source_port_range = "*"
   destination_address_prefix = "*"
   destination_port_range = "*"
@@ -76,7 +76,7 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Tcp"
-    source_address_prefix = azurerm_public_ip.bastion_public_ip.ip_address
+    source_address_prefix = var.bastion_private_ip_address
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "22"
@@ -88,11 +88,11 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Tcp"
-    source_address_prefixes = var.private_subnet_address_prefixes
+    source_address_prefix = var.private_subnet_address_prefix
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "10250"
-    priority = 100
+    priority = 101
   }
 
   security_rule {
@@ -100,11 +100,11 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Udp"
-    source_address_prefixes = var.private_subnet_address_prefixes
+    source_address_prefix = var.private_subnet_address_prefix
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "8472"
-    priority = 100
+    priority = 102
   }
 
   security_rule {
@@ -112,11 +112,11 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Tcp"
-    source_address_prefixes = var.private_subnet_address_prefixes
+    source_address_prefix = var.private_subnet_address_prefix
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "4240"
-    priority = 100
+    priority = 103
   }
 
   security_rule {
@@ -124,11 +124,11 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Tcp"
-    source_address_prefixes = var.private_subnet_address_prefixes
+    source_address_prefix = var.private_subnet_address_prefix
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "4244"
-    priority = 100
+    priority = 104
   }
 
   security_rule {
@@ -136,11 +136,11 @@ resource azurerm_network_security_group "workers" {
     access = "Allow"
     direction = "Inbound"
     protocol = "Icmp"
-    source_address_prefixes = var.private_subnet_address_prefixes
+    source_address_prefix = var.private_subnet_address_prefix
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "*"
-    priority = 100
+    priority = 105
   }
 
   security_rule {
@@ -152,7 +152,7 @@ resource azurerm_network_security_group "workers" {
     source_port_range = "*"
     destination_address_prefix = var.workers_private_ip_addresses[count.index]
     destination_port_range = "*"
-    priority = 100
+    priority = 106
   }
 
   security_rule {
@@ -172,11 +172,4 @@ resource azurerm_network_interface_security_group_association "workers" {
   count = 1
   network_security_group_id = azurerm_network_security_group.workers[count.index].id
   network_interface_id = var.workers_network_interfaces_ids[count.index]
-}
-
-resource azurerm_public_ip "bastion_public_ip" {
-  location = var.location
-  allocation_method = "Static"
-  name = "bastion-public-ip"
-  resource_group_name = var.main_resource_group_name
 }

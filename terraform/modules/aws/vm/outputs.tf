@@ -1,9 +1,9 @@
 output "bastion_network_interface_id" {
-  value = aws_network_interface.bastion.id
+  value = aws_instance.bastion.primary_network_interface_id
 }
 
 output "bastion_private_ip" {
-  value = aws_network_interface.bastion.private_ip
+  value = aws_instance.bastion.private_ip
 }
 
 output "bastion_public_ip" {
@@ -11,11 +11,11 @@ output "bastion_public_ip" {
 }
 
 output "control_plane_network_interface_id" {
-  value = aws_network_interface.control_plane.id
+  value = aws_instance.control_plane.primary_network_interface_id
 }
 
 output "workers_network_interface_id" {
-  value = aws_network_interface.workers.*.id
+  value = aws_instance.workers.*.primary_network_interface_id
 }
 
 output "control_plane_private_ip" {

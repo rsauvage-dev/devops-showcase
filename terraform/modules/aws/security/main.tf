@@ -43,7 +43,7 @@ resource "aws_security_group" "control_plane" {
 
 resource "aws_vpc_security_group_ingress_rule" "allow_ssh_to_control_plane_from_bastion" {
   security_group_id = aws_security_group.control_plane.id
-  cidr_ipv4         = var.bastion_private_ip
+  cidr_ipv4         = "${var.bastion_private_ip}/32"
   from_port         = 22
   to_port           = 22
   ip_protocol       = "tcp"
@@ -68,6 +68,14 @@ resource "aws_vpc_security_group_ingress_rule" "allow_udp_8472_to_control_plane_
 resource "aws_vpc_security_group_ingress_rule" "allow_tcp_6443_to_control_plane_from_private" {
   security_group_id = aws_security_group.control_plane.id
   cidr_ipv4         = var.private_subnet_cidr_block
+  from_port         = 6443
+  to_port           = 6443
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "allow_tcp_6443_to_control_plane_from_azure_private" {
+  security_group_id = aws_security_group.control_plane.id
+  cidr_ipv4         = var.azure_private_subnet_cidr
   from_port         = 6443
   to_port           = 6443
   ip_protocol       = "tcp"
@@ -145,7 +153,7 @@ resource "aws_security_group" "workers" {
 
 resource "aws_vpc_security_group_ingress_rule" "allow_ssh_to_workers_from_bastion" {
   security_group_id = aws_security_group.workers.id
-  cidr_ipv4         = var.bastion_private_ip
+  cidr_ipv4         = "${var.bastion_private_ip}/32"
   from_port         = 22
   to_port           = 22
   ip_protocol       = "tcp"

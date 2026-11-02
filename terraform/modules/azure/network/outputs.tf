@@ -14,6 +14,6 @@ output "public_subnet_id" {
   value = azurerm_subnet.public.id
 }
 
-output "private_subnet_address_prefixes" {
-  value = azurerm_subnet.private.address_prefixes
+output "private_subnet_address_prefix" {
+  value = azurerm_subnet.private.address_prefixes[0]
 }
