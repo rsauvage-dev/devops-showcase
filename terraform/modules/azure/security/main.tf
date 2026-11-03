@@ -60,13 +60,27 @@ resource azurerm_network_security_rule "allow_all_from_bastion_to_everywhere" {
   priority = 100
 }
 
+resource azurerm_network_security_rule "allow_all_from_aws_private_to_private" {
+  resource_group_name = var.main_resource_group_name
+  name = "allow_all_from_aws_prvt_to_prvt"
+  network_security_group_name = azurerm_network_security_group.bastion.name
+  access = "Allow"
+  direction = "Outbound"
+  protocol = "*"
+  source_address_prefix = var.aws_private_subnet_address_prefix
+  source_port_range = "*"
+  destination_address_prefix = var.private_subnet_address_prefix
+  destination_port_range = "*"
+  priority = 101
+}
+
 resource azurerm_network_interface_security_group_association "bastion" {
   network_security_group_id = azurerm_network_security_group.bastion.id
   network_interface_id = var.bastion_network_interface_id
 }
 
 locals {
-  private_subnets = toset([var.private_subnet_address_prefix, var.aws_private_subnet_address_prefix, "10.0.1.0/24"])
+  private_subnets = toset([var.private_subnet_address_prefix, var.aws_private_subnet_address_prefix])
 }
 
 resource azurerm_network_security_group "workers" {

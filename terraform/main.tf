@@ -94,7 +94,7 @@ module "aws_security" {
   control_plane_network_interface_id = module.aws_vm.control_plane_network_interface_id
   home_ip = var.home_ip
   private_subnet_cidr_block = module.aws_network.private_subnet_cidr_block
-  workers_network_interface_id = module.aws_vm.workers_network_interface_id
+  workers_network_interface_ids = module.aws_vm.workers_network_interface_ids
 }
 
 module "azure_security" {

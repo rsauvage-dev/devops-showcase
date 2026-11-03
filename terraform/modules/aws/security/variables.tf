@@ -30,6 +30,6 @@ variable "control_plane_network_interface_id" {
   type = string
 }
 
-variable "workers_network_interface_id" {
+variable "workers_network_interface_ids" {
   type = list(string)
 }

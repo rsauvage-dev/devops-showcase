@@ -25,6 +25,12 @@ resource "aws_vpc_security_group_ingress_rule" "allow_all_to_bastion_from_privat
   ip_protocol       = -1
 }
 
+resource "aws_vpc_security_group_ingress_rule" "allow_all_to_bastion_from_azure_private" {
+  security_group_id = aws_security_group.bastion.id
+  cidr_ipv4         = var.azure_private_subnet_cidr
+  ip_protocol       = -1
+}
+
 resource "aws_vpc_security_group_egress_rule" "allow_all_from_bastion_to_everywhere" {
   security_group_id = aws_security_group.bastion.id
   cidr_ipv4         = "0.0.0.0/0"
@@ -58,7 +64,7 @@ resource "aws_vpc_security_group_ingress_rule" "allow_tcp_10250_to_control_plane
 }
 
 locals {
-  private_subnets = toset([var.private_subnet_cidr_block, var.azure_private_subnet_cidr, "10.0.1.0/24"])
+  private_subnets = toset([var.private_subnet_cidr_block, var.azure_private_subnet_cidr])
 }
 
 resource "aws_vpc_security_group_ingress_rule" "allow_udp_8472_to_control_plane_from_private" {
@@ -247,5 +253,5 @@ resource "aws_network_interface_sg_attachment" "workers" {
   count = 2
 
   security_group_id = aws_security_group.workers.id
-  network_interface_id = var.workers_network_interface_id[count.index]
+  network_interface_id = var.workers_network_interface_ids[count.index]
 }
