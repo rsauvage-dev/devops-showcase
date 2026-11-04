@@ -13,6 +13,10 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "=5.0.0"
     }
+    google = {
+      source  = "hashicorp/google"
+      version = "=8.10.0"
+    }
   }
 }
 
@@ -23,6 +27,12 @@ provider "aws" {
 provider "azurerm" {
   features {}
   resource_provider_registrations = "core"
+}
+
+provider "google" {
+  project = "spatial-cargo-233113"
+  region  = "europe-west9"
+  zone    = "europe-west9-a"
 }
 
 resource "tls_private_key" "main" {
@@ -84,6 +94,22 @@ module "azure_route" {
   public_subnet_id = module.azure_network.public_subnet_id
 }
 
+module "gcp_network" {
+  source = "./modules/gcp/network"
+}
+
+module "gcp_vm" {
+  source = "./modules/gcp/vm"
+  private_subnet_id = module.gcp_network.private_subnet_id
+  public_subnet_id = module.gcp_network.public_subnet_id
+}
+
+module "google_route" {
+  source = "./modules/gcp/route"
+  network_id = module.gcp_network.network_id
+  bastion_id = module.gcp_vm.bastion_id
+}
+
 module "aws_security" {
   source = "./modules/aws/security"
   azure_bastion_ip = module.azure_network.bastion_public_ip_address
@@ -110,6 +136,17 @@ module "azure_security" {
   aws_private_subnet_address_prefix = module.aws_network.private_subnet_cidr_block
   workers_network_interfaces_ids = module.azure_vm.workers_network_interfaces_ids
   workers_private_ip_addresses = module.azure_vm.workers_private_ip_addresses
+}
+
+module "gcp_security" {
+  source  = "./modules/gcp/security"
+  aws_bastion_ip = module.aws_vm.bastion_public_ip
+  aws_private_subnet_cidr = module.aws_network.private_subnet_cidr_block
+  bastion_private_ip = module.gcp_vm.bastion_private_ip
+  home_ip = var.home_ip
+  network_id = module.gcp_network.network_id
+  private_subnet_cidr = module.gcp_network.private_subnet_cidr
+  public_subnet_cidr = module.gcp_network.public_subnet_cidr
 }
 
 output "private_key" {
