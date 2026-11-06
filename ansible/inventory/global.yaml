@@ -4,6 +4,7 @@ all:
       children:
         aws_bastion:
         azure_bastion:
+        gcp_bastion:
     control_plane:
       children:
         aws_control_plane:
@@ -11,3 +12,4 @@ all:
       children:
         aws_worker:
         azure_worker:
+        gcp_worker:

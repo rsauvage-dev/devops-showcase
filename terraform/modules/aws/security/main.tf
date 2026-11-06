@@ -18,6 +18,13 @@ resource "aws_vpc_security_group_ingress_rule" "allow_wireguard_to_bastion_from_
   to_port           = 51820
   ip_protocol       = "udp"
 }
+resource "aws_vpc_security_group_ingress_rule" "allow_wireguard_to_bastion_from_gcp_bastion_ip" {
+  security_group_id = aws_security_group.bastion.id
+  cidr_ipv4         = "${var.gcp_bastion_ip}/32"
+  from_port         = 51820
+  to_port           = 51820
+  ip_protocol       = "udp"
+}
 
 resource "aws_vpc_security_group_ingress_rule" "allow_all_to_bastion_from_private" {
   security_group_id = aws_security_group.bastion.id
@@ -28,6 +35,11 @@ resource "aws_vpc_security_group_ingress_rule" "allow_all_to_bastion_from_privat
 resource "aws_vpc_security_group_ingress_rule" "allow_all_to_bastion_from_azure_private" {
   security_group_id = aws_security_group.bastion.id
   cidr_ipv4         = var.azure_private_subnet_cidr
+  ip_protocol       = -1
+}
+resource "aws_vpc_security_group_ingress_rule" "allow_all_to_bastion_from_gcp_private" {
+  security_group_id = aws_security_group.bastion.id
+  cidr_ipv4         = var.gcp_private_subnet_cidr
   ip_protocol       = -1
 }
 
@@ -64,7 +76,7 @@ resource "aws_vpc_security_group_ingress_rule" "allow_tcp_10250_to_control_plane
 }
 
 locals {
-  private_subnets = toset([var.private_subnet_cidr_block, var.azure_private_subnet_cidr])
+  private_subnets = toset([var.private_subnet_cidr_block, var.azure_private_subnet_cidr, var.gcp_private_subnet_cidr])
 }
 
 resource "aws_vpc_security_group_ingress_rule" "allow_udp_8472_to_control_plane_from_private" {

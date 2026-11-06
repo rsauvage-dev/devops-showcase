@@ -8,3 +8,9 @@ PublicKey = {{ hostvars['azure-bastion']['wireguard_public_key'] }}
 Endpoint = {{ hostvars['azure-bastion']['ansible_host'] }}:51820
 AllowedIPs = 10.0.0.32/28
 PersistentKeepalive = 25
+
+[Peer]
+PublicKey = {{ hostvars['gcp-bastion']['wireguard_public_key'] }}
+Endpoint = {{ hostvars['gcp-bastion']['ansible_host'] }}:51820
+AllowedIPs = 10.0.0.64/28
+PersistentKeepalive = 25

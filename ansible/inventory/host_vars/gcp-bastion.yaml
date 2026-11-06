@@ -1,0 +1,2 @@
+nftables_file_path: gcp/nftables.j2
+wireguard_file_path: gcp/wg0.j2

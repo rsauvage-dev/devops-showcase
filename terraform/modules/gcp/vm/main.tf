@@ -1,6 +1,6 @@
 resource "google_compute_instance" "bastion" {
-  name = "bastion"
-  machine_type = "e2-micro"
+  name = "gcp-bastion"
+  machine_type = "e2-small"
   can_ip_forward = true
 
   boot_disk {
@@ -15,18 +15,24 @@ resource "google_compute_instance" "bastion" {
     access_config {}
   }
 
+  metadata = {
+    ssh-keys = "admin:${var.public_key}"
+  }
+
   labels = {
-    Name = "bastion"
-    Role = "bastion"
-    Subnet = "public"
+    name = "gcp-bastion"
+    role = "bastion"
+    subnet = "public"
   }
 
   tags = ["public"]
 }
 
-resource "google_compute_instance" "worker" {
-  name = "worker"
-  machine_type = "e2-micro"
+resource "google_compute_instance" "workers" {
+  count = 2
+
+  name = "gcp-worker-${count.index}"
+  machine_type = "e2-small"
 
   boot_disk {
     initialize_params {
@@ -39,9 +45,13 @@ resource "google_compute_instance" "worker" {
   }
 
   labels = {
-    Name = "worker-0"
-    Role = "worker"
-    Subnet = "private"
+    name = "gcp-worker-${count.index}"
+    role = "worker"
+    subnet = "private"
+  }
+
+  metadata = {
+    ssh-keys = "admin:${var.public_key}"
   }
 
   tags = ["private"]

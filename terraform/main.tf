@@ -31,8 +31,8 @@ provider "azurerm" {
 
 provider "google" {
   project = "spatial-cargo-233113"
-  region  = "europe-west9"
-  zone    = "europe-west9-a"
+  region  = "europe-west3"
+  zone    = "europe-west3-c"
 }
 
 resource "tls_private_key" "main" {
@@ -102,6 +102,7 @@ module "gcp_vm" {
   source = "./modules/gcp/vm"
   private_subnet_id = module.gcp_network.private_subnet_id
   public_subnet_id = module.gcp_network.public_subnet_id
+  public_key = tls_private_key.main.public_key_openssh
 }
 
 module "google_route" {
@@ -114,6 +115,8 @@ module "aws_security" {
   source = "./modules/aws/security"
   azure_bastion_ip = module.azure_network.bastion_public_ip_address
   azure_private_subnet_cidr = module.azure_network.private_subnet_address_prefix
+  gcp_bastion_ip = module.gcp_vm.bastion_public_ip
+  gcp_private_subnet_cidr = module.gcp_network.private_subnet_cidr
   vpc_id = module.aws_network.vpc_id
   bastion_network_interface_id = module.aws_vm.bastion_network_interface_id
   bastion_private_ip = module.aws_vm.bastion_private_ip
@@ -128,12 +131,14 @@ module "azure_security" {
   location = module.azure_core.location
   main_resource_group_name = module.azure_core.main_resource_groupe_name
   aws_bastion_ip = module.aws_vm.bastion_public_ip
+  gcp_bastion_ip = module.gcp_vm.bastion_public_ip
   bastion_network_interface_id = module.azure_vm.bastion_network_interface_id
   bastion_public_ip_address = module.azure_network.bastion_public_ip_address
   bastion_private_ip_address = module.azure_vm.bastion_private_ip_address
   home_ip = var.home_ip
   private_subnet_address_prefix = module.azure_network.private_subnet_address_prefix
   aws_private_subnet_address_prefix = module.aws_network.private_subnet_cidr_block
+  gcp_private_subnet_address_prefix = module.gcp_network.private_subnet_cidr
   workers_network_interfaces_ids = module.azure_vm.workers_network_interfaces_ids
   workers_private_ip_addresses = module.azure_vm.workers_private_ip_addresses
 }
@@ -141,7 +146,9 @@ module "azure_security" {
 module "gcp_security" {
   source  = "./modules/gcp/security"
   aws_bastion_ip = module.aws_vm.bastion_public_ip
+  azure_bastion_ip = module.azure_network.bastion_public_ip_address
   aws_private_subnet_cidr = module.aws_network.private_subnet_cidr_block
+  azure_private_subnet_cidr = module.azure_network.private_subnet_address_prefix
   bastion_private_ip = module.gcp_vm.bastion_private_ip
   home_ip = var.home_ip
   network_id = module.gcp_network.network_id

@@ -14,6 +14,10 @@ variable "aws_bastion_ip" {
   type = string
 }
 
+variable "gcp_bastion_ip" {
+  type = string
+}
+
 variable "bastion_public_ip_address" {
   type = string
 }
@@ -35,6 +39,10 @@ variable "workers_network_interfaces_ids" {
 }
 
 variable "aws_private_subnet_address_prefix" {
+  type = string
+}
+
+variable "gcp_private_subnet_address_prefix" {
   type = string
 }
 

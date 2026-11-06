@@ -28,9 +28,3 @@ ANSIBLE_CONFIG=$SCRIPT_DIR/../ansible/ansible.cfg ansible-playbook \
   $SCRIPT_DIR/../ansible/playbooks/site.yaml \
   -e "home_public_ip=$HOME_PUBLIC_IP" \
   -e "private_key_file=$PRIVATE_KEY_FILE"
-
-AWS_BASTION_IP=$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw aws_bastion_ip)
-AWS_CONTROL_PLANE_IP=$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw aws_control_plane_ip)
-AZURE_BASTION_IP=$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw azure_bastion_ip)
-#ssh -i "$PRIVATE_KEY_FILE" "admin@${AWS_BASTION_IP}" "sudo nft add rule inet filter forward ip saddr ${AZURE_BASTION_IP} accept"
-#ssh -i "$PRIVATE_KEY_FILE" "admin@${AWS_BASTION_IP}" "sudo nft add rule ip nat prerouting tcp dport 6443 dnat to ${AWS_CONTROL_PLANE_IP}:6443"

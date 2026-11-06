@@ -1,5 +1,5 @@
 resource "google_compute_firewall" "allow_ssh_to_bastion_from_home" {
-  name    = "allow_ssh_to_bastion_from_home"
+  name    = "allow-ssh-to-bastion-from-home"
   network = var.network_id
 
   direction = "INGRESS"
@@ -14,7 +14,7 @@ resource "google_compute_firewall" "allow_ssh_to_bastion_from_home" {
 }
 
 resource "google_compute_firewall" "allow_wireguard_to_bastion_from_aws_bastion" {
-  name    = "allow_wireguard_to_bastion_from_aws_bastion"
+  name    = "allow-wireguard-to-bastion-from-aws-bastion"
   network = var.network_id
 
   direction = "INGRESS"
@@ -28,8 +28,23 @@ resource "google_compute_firewall" "allow_wireguard_to_bastion_from_aws_bastion"
   destination_ranges = [var.bastion_private_ip]
 }
 
+resource "google_compute_firewall" "allow_wireguard_to_bastion_from_azure_bastion" {
+  name    = "allow-wireguard-to-bastion-from-azure-bastion"
+  network = var.network_id
+
+  direction = "INGRESS"
+
+  allow {
+    protocol = "udp"
+    ports    = ["51820"]
+  }
+
+  source_ranges = [var.azure_bastion_ip]
+  destination_ranges = [var.bastion_private_ip]
+}
+
 resource "google_compute_firewall" "allow_all_to_everywhere_from_private" {
-  name    = "allow_all_to_everywhere_from_private"
+  name    = "allow-all-to-everywhere-from-private"
   network = var.network_id
 
   direction = "INGRESS"
@@ -43,7 +58,7 @@ resource "google_compute_firewall" "allow_all_to_everywhere_from_private" {
 }
 
 resource "google_compute_firewall" "allow_all_from_bastion_to_everywhere" {
-  name    = "allow_all_from_bastion_to_everywhere"
+  name    = "allow-all-from-bastion-to-everywhere"
   network = var.network_id
 
   direction = "EGRESS"
@@ -57,7 +72,7 @@ resource "google_compute_firewall" "allow_all_from_bastion_to_everywhere" {
 }
 
 resource "google_compute_firewall" "allow_all_from_aws_private_to_private" {
-  name    = "allow_all_from_aws_private_to_private"
+  name    = "allow-all-from-aws-private-to-private"
   network = var.network_id
 
   direction = "EGRESS"
@@ -67,6 +82,19 @@ resource "google_compute_firewall" "allow_all_from_aws_private_to_private" {
   }
 
   source_ranges = [var.aws_private_subnet_cidr]
+  destination_ranges = [var.private_subnet_cidr]
+}
+resource "google_compute_firewall" "allow_all_from_azure_private_to_private" {
+  name    = "allow-all-from-azure-private-to-private"
+  network = var.network_id
+
+  direction = "EGRESS"
+
+  allow {
+    protocol = "all"
+  }
+
+  source_ranges = [var.azure_private_subnet_cidr]
   destination_ranges = [var.private_subnet_cidr]
 }
 

@@ -1,0 +1,17 @@
+table inet filter {
+    chain input {
+        type filter hook input priority 0;policy drop;
+
+        iif lo accept
+        ct state established,related accept
+        tcp dport 22 accept
+        udp dport 51820 accept
+    }
+}
+
+table ip nat {
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        ip saddr { 10.0.0.64/28, 10.0.1.0/24 } ip daddr != { 10.0.0.0/28, 10.0.0.32/28 } masquerade
+    }
+}
