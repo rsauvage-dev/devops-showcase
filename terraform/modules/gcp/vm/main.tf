@@ -29,7 +29,7 @@ resource "google_compute_instance" "bastion" {
 }
 
 resource "google_compute_instance" "workers" {
-  count = 2
+  count = 3
 
   name = "gcp-worker-${count.index}"
   machine_type = "e2-small"

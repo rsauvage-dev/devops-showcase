@@ -4,8 +4,8 @@ table inet filter {
 
         iif lo accept
         ct state established,related accept
-        tcp dport 22 accept
-        udp dport 51820 accept
+        ip saddr {{ home_public_ip }} tcp dport 22 accept
+        ip saddr { 10.0.0.16/28, 10.0.0.80/28 } udp dport 51820 accept
     }
 }
 

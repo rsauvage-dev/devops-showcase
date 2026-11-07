@@ -1,8 +1,6 @@
 - name: worker servers configuration
   hosts: worker
   become: true
-  vars:
-    control_plane_ip: "{{ hostvars['aws-control-plane']['private_ip_address'] if 'aws_worker' in group_names else hostvars['aws-bastion']['public_ip_address'] }}"
 
   roles:
     - role: containerd

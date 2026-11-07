@@ -5,8 +5,6 @@ regions:
 
 hostnames:
   - name: tag:Name
-    prefix: aws
-    separator: "-"
 
 keyed_groups:
   - key: ec2_tags.Role

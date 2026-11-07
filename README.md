@@ -11,9 +11,9 @@ Construction automatisée d'une plateforme applicative complete :
 
 La plateforme sera montée sur VM clouds uniquement, avec usage minimal d'abstractions, de sorte à minimiser la dépendance au provider (usage de VM et leur mise en réseau seulement dans la mesure du possible)
 
-## Cloud provider
+## Cloud providers
 
-AWS
+AWS, Azure, GCP
 
 ## Outils
 
@@ -79,8 +79,7 @@ AWS
   - Dont cilium
 - Configuration d'un stateful state Registry (Distribution)
   - Accessible pour l'instant via NodePort (30050), image push depuis local grace au ssh tunneling (ssh -N -f -L 5000:127.0.0.1:30050 aws-cicd, image taggée 127.0.0.1:5000/...)
-- Décision de ne pas utiliser Ansible pour ajouter des nftable rules pour autoriser les flux entre bastions
-  - Overkill pour des commandes ponctuelles sans idempotence
+
   
 ### Ansible
 
@@ -100,6 +99,10 @@ AWS
   - Si une tache après le role nécessite qu'un handler ait été appelé, deux solutions :
     - Soit utiliser la tache meta "flush_handlers", mais elle flush TOUS les handlers en attente à ce stade
     - Simuler un handler en utilisant les instructions "register" (Crée une variable contenant les infos de fin de tache) et "when" tester si les taches on bien fini en "changed"
+
+### Wireguard
+
+- Utilisation de wireguard pour création VPN entre AWS, Azure et GCP
 
 ### Kubernetes
 

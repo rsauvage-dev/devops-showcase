@@ -99,7 +99,7 @@ resource "google_compute_firewall" "allow_all_from_azure_private_to_private" {
 }
 
 locals {
-  private_subnets = [var.private_subnet_cidr, var.aws_private_subnet_cidr]
+  private_subnets = [var.private_subnet_cidr, var.aws_private_subnet_cidr, var.azure_private_subnet_cidr]
 }
 
 resource "google_compute_firewall" "allow-ssh-to-workers-from-bstn" {

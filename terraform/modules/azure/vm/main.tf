@@ -1,6 +1,6 @@
 resource azurerm_linux_virtual_machine "bastion" {
   location = var.location
-  name = "bastion"
+  name = "azure-bastion"
   resource_group_name = var.main_resource_group_name
   size = "Standard_B2ls_v2"
   admin_username = "admin_azure"
@@ -27,7 +27,7 @@ resource azurerm_linux_virtual_machine "bastion" {
   }
 
   tags = {
-    Name = "bastion"
+    Name = "azure-bastion"
     Role = "bastion"
     Subnet = "public"
   }
@@ -52,7 +52,7 @@ resource azurerm_network_interface "workers" {
   count = 1
 
   location = var.location
-  name = "worker-${count.index}-ni"
+  name = "azure-worker-${count.index}-ni"
   resource_group_name = var.main_resource_group_name
 
   ip_configuration {
@@ -66,7 +66,7 @@ resource azurerm_linux_virtual_machine "workers" {
   count = 1
 
   location = var.location
-  name = "worker-${count.index}"
+  name = "azure-worker-${count.index}"
   resource_group_name = var.main_resource_group_name
   size = "Standard_B2ls_v2"
   admin_username = "admin_azure"
@@ -93,7 +93,7 @@ resource azurerm_linux_virtual_machine "workers" {
   }
 
   tags = {
-    Name = "worker-${count.index}"
+    Name = "azure-worker-${count.index}"
     Role = "worker"
     Subnet = "private"
   }

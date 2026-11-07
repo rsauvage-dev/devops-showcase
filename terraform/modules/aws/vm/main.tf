@@ -20,7 +20,7 @@ resource "aws_instance" "bastion" {
   source_dest_check = false
 
   tags = {
-    Name = "bastion"
+    Name = "aws-bastion"
     Role = "bastion"
     Subnet = "public"
   }
@@ -39,7 +39,7 @@ resource "aws_instance" "control_plane" {
   subnet_id = var.private_subnet_id
 
   tags = {
-    Name = "control-plane"
+    Name = "aws-control-plane"
     Role = "control-plane"
     Subnet = "private"
   }
@@ -60,7 +60,7 @@ resource "aws_instance" "workers" {
   subnet_id = var.private_subnet_id
 
   tags = {
-    Name = "worker-${count.index}"
+    Name = "aws-worker-${count.index}"
     Role = "worker"
     Subnet = "private"
   }

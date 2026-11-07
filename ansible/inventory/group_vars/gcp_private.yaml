@@ -1,1 +1,1 @@
-ansible_ssh_common_args: "-o ProxyCommand=\"ssh -W %h:%p -i {{ private_key_file }} {{ hostvars['gcp-bastion']['ansible_user'] }}@{{ hostvars['gcp-bastion']['ansible_host'] }}\""
+ansible_ssh_common_args: "-o ProxyCommand=\"ssh -o StrictHostKeyChecking=no -W %h:%p -i {{ private_key_file }} {{ hostvars['gcp-bastion']['ansible_user'] }}@{{ hostvars['gcp-bastion']['ansible_host'] }}\""

@@ -169,10 +169,6 @@ output "azure_bastion_ip" {
   value = module.azure_network.bastion_public_ip_address
 }
 
-output "aws_control_plane_ip" {
-  value = module.aws_vm.control_plane_private_ip
-}
-
-output "aws_workers_ips" {
-  value = module.aws_vm.workers_private_ips
+output "gcp_bastion_ip" {
+  value = module.gcp_vm.bastion_public_ip
 }

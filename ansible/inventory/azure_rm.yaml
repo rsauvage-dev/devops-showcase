@@ -3,7 +3,7 @@ plugin: azure.azcollection.azure_rm
 auth_source: cli
 
 hostnames:
-  - "'azure-' + tags.Name"
+  - tags.Name
   - default
 
 keyed_groups:
