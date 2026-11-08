@@ -22,9 +22,6 @@ spec:
           env:
             - name: REGISTRY_STORAGE_FILESYSTEM_ROOTDIRECTORY
               value: /opt/data/registry
-      tolerations:
-        - key: "node-role.kubernetes.io/control-plane"
-          effect: "NoSchedule"
   volumeClaimTemplates:
     - metadata:
         name: data

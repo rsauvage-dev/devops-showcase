@@ -37,6 +37,7 @@ resource "google_compute_instance" "workers" {
   boot_disk {
     initialize_params {
       image = "debian-cloud/debian-13"
+      size = 16
     }
   }
 
