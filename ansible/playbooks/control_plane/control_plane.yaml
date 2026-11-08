@@ -1,7 +1,9 @@
 - name: Control plane configuration
   hosts: control_plane
   become: true
-
+  vars:
+    gateway_cert: "{{ lookup('ansible.builtin.file', gateway_cert_file) }}"
+    gateway_cert_key: "{{ lookup('ansible.builtin.file', gateway_cert_key_file) }}"
   roles:
     - role: containerd
       vars:
@@ -42,7 +44,7 @@
 
     - name: Ensure kubeadm-config.yaml file is present if kubernetes admin file not present
       ansible.builtin.template:
-        src: kubernates/kubeadm-config.j2
+        src: kubernetes/kubeadm-config.j2
         dest: /home/admin/kubeadm-config.yaml
         owner: root
         group: root
@@ -96,7 +98,7 @@
 
     - name: Ensure cilium cli installer is present if cilium cli bin is absent
       ansible.builtin.copy:
-        src: kubernates/cilium-cli-install.sh
+        src: kubernetes/cilium-cli-install.sh
         dest: /home/admin/cilium-cli-install.sh
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
@@ -123,7 +125,7 @@
 
     - name: Ensure cilium values file is present if cilium daemonset is not in cluster
       ansible.builtin.template:
-        src: kubernates/cilium-values.j2
+        src: kubernetes/cilium-values.j2
         dest: /home/admin/cilium-values.yaml
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
@@ -154,7 +156,7 @@
 
     - name: Ensure hubble cli installer is present if hubble cli bin is absent
       ansible.builtin.copy:
-        src: kubernates/hubble-cli-install.sh
+        src: kubernetes/hubble-cli-install.sh
         dest: /home/admin/hubble-cli-install.sh
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
@@ -194,15 +196,50 @@
         group: "{{ ansible_user }}"
         mode: '0755'
 
-    - name: Ensure kubernates resources directory is present
-      ansible.builtin.copy:
-        src: kubernates/resources
-        dest: /home/admin
+    - name: Ensure /home/admin/resources exists
+      ansible.builtin.file:
+        path: /home/admin/resources
+        state: directory
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
-        mode: '0644'
+        mode: '0755'
 
-    - name: Apply kubernates resources
+    - name: Ensure /home/admin/resources/apps.yaml exists
+      ansible.builtin.copy:
+        src: kubernetes/resources/apps.yaml
+        dest: /home/admin/resources/apps.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+
+    - name: Ensure /home/admin/resources/cilium.yaml exists
+      ansible.builtin.copy:
+        src: kubernetes/resources/cilium.yaml
+        dest: /home/admin/resources/cilium.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+
+    - name: Ensure /home/admin/resources/networking.yaml exists
+      ansible.builtin.copy:
+        src: kubernetes/resources/networking.yaml
+        dest: /home/admin/resources/networking.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+
+    - name: Ensure /home/admin/resources/storage.yaml exists
+      ansible.builtin.copy:
+        src: kubernetes/resources/storage.yaml
+        dest: /home/admin/resources/storage.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+
+    - name: Ensure /home/admin/resources/core.yaml exists
+      ansible.builtin.template:
+        src: kubernetes/resources/core.j2
+        dest: /home/admin/resources/core.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+
+    - name: Apply kubernetes resources
       become: false
       ansible.builtin.command:
         cmd: kubectl apply -f /home/admin/resources

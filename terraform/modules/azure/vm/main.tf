@@ -85,7 +85,7 @@ resource azurerm_linux_virtual_machine "workers" {
   os_disk {
     caching = "None"
     storage_account_type = "Standard_LRS"
-    disk_size_gb = 16
+    disk_size_gb = 32
   }
 
   admin_ssh_key {
