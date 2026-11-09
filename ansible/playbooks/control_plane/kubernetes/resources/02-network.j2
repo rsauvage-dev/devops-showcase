@@ -1,3 +1,14 @@
+apiVersion: cilium.io/v2alpha1
+kind: CiliumGatewayClassConfig
+metadata:
+  name: node-ipam-config
+  namespace: default
+spec:
+  service:
+    type: LoadBalancer
+    loadBalancerClass: io.cilium/node
+    externalTrafficPolicy: Cluster
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
 metadata:
@@ -11,6 +22,18 @@ spec:
     name: node-ipam-config
     namespace: default
 ---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gateway-cert
+  namespace: network
+type: kubernetes.io/tls
+stringData:
+  tls.crt: |
+    {{ gateway_cert | indent(4) }}
+  tls.key: |
+    {{ gateway_cert_key | indent(4) }}
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -21,10 +44,16 @@ spec:
     annotations:
       io.cilium.nodeipam/match-node-labels: "gateway-node=true"
   listeners:
-    - name: http
-      hostname: "*.platform.xyz"
-      port: 80
-      protocol: HTTP
+    - name: devopsshowcase
+      hostname: "*.devopsshowcase.dev"
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+        - kind: Secret
+          group: ""
+          name: gateway-cert
+          namespace: network
       allowedRoutes:
         namespaces:
           from: Same
@@ -33,11 +62,12 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: registry-route
+  namespace: network
 spec:
   parentRefs:
     - name: gateway
   hostnames:
-    - registry.platform.xyz
+    - registry.devopsshowcase.dev
   rules:
     - backendRefs:
         - name: registry

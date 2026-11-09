@@ -33,3 +33,17 @@ spec:
         resources:
           requests:
             storage: 16Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: registry
+  namespace: cicd
+spec:
+  type: ClusterIP
+  selector:
+    app: registry
+  ports:
+    - protocol: TCP
+      port: 5000
+      targetPort: 5000

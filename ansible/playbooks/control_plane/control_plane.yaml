@@ -204,38 +204,31 @@
         group: "{{ ansible_user }}"
         mode: '0755'
 
-    - name: Ensure /home/admin/resources/apps.yaml exists
+    - name: Ensure /home/admin/resources/01-namespace.yaml exists
       ansible.builtin.copy:
-        src: kubernetes/resources/apps.yaml
-        dest: /home/admin/resources/apps.yaml
+        src: kubernetes/resources/01-namespace.yaml
+        dest: /home/admin/resources/01-namespace.yaml
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
 
-    - name: Ensure /home/admin/resources/cilium.yaml exists
-      ansible.builtin.copy:
-        src: kubernetes/resources/cilium.yaml
-        dest: /home/admin/resources/cilium.yaml
-        owner: "{{ ansible_user }}"
-        group: "{{ ansible_user }}"
-
-    - name: Ensure /home/admin/resources/networking.yaml exists
-      ansible.builtin.copy:
-        src: kubernetes/resources/networking.yaml
-        dest: /home/admin/resources/networking.yaml
-        owner: "{{ ansible_user }}"
-        group: "{{ ansible_user }}"
-
-    - name: Ensure /home/admin/resources/storage.yaml exists
-      ansible.builtin.copy:
-        src: kubernetes/resources/storage.yaml
-        dest: /home/admin/resources/storage.yaml
-        owner: "{{ ansible_user }}"
-        group: "{{ ansible_user }}"
-
-    - name: Ensure /home/admin/resources/core.yaml exists
+    - name: Ensure /home/admin/resources/02-network.yaml exists
       ansible.builtin.template:
-        src: kubernetes/resources/core.j2
-        dest: /home/admin/resources/core.yaml
+        src: kubernetes/resources/02-network.j2
+        dest: /home/admin/resources/02-network.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+
+    - name: Ensure /home/admin/resources/03-storage.yaml exists
+      ansible.builtin.copy:
+        src: kubernetes/resources/03-storage.yaml
+        dest: /home/admin/resources/03-storage.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+
+    - name: Ensure /home/admin/resources/04-app.yaml exists
+      ansible.builtin.copy:
+        src: kubernetes/resources/04-app.yaml
+        dest: /home/admin/resources/04-app.yaml
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
 
