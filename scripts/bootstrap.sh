@@ -1,9 +1,30 @@
 #!/bin/bash
 set -Eeuo pipefail
-SCRIPT_DIR=$(dirname "$0")
+SCRIPT_DIR=$(dirname "$(realpath $0)")
+
+handleBastionHost() {
+  echo "Host $1" >> ssh/config
+  echo "      HostName                    $2" >> ssh/config
+  echo "      User                        $3" >> ssh/config
+  echo "      IdentityFile                $SCRIPT_DIR/../ssh/id_rsa" >> ssh/config
+  echo "      StrictHostKeyChecking       no" >> ssh/config
+  echo "      PasswordAuthentication      no" >> ssh/config
+  echo "" >> ssh/config
+}
+
+handlePrivateHost() {
+  echo "Host $1" >> ssh/config
+  echo "      HostName                    $2" >> ssh/config
+  echo "      User                        $3" >> ssh/config
+  echo "      IdentityFile                $SCRIPT_DIR/../ssh/id_rsa" >> ssh/config
+  echo "      StrictHostKeyChecking       no" >> ssh/config
+  echo "      PasswordAuthentication      no" >> ssh/config
+  echo "      ProxyJump                   $4" >> ssh/config
+  echo "" >> ssh/config
+}
 
 PRIVATE_KEY_FILE=$(mktemp)
-#trap 'rm -f "$PRIVATE_KEY_FILE"' EXIT
+trap 'rm -f "$PRIVATE_KEY_FILE"' EXIT
 
 HOME_PUBLIC_IP="2.13.134.243"
 
@@ -11,11 +32,30 @@ HOME_PUBLIC_IP="2.13.134.243"
 terraform -chdir=$SCRIPT_DIR/../terraform destroy -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
 terraform -chdir=$SCRIPT_DIR/../terraform apply -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
 terraform -chdir=$SCRIPT_DIR/../terraform output -raw private_key > $PRIVATE_KEY_FILE
-chmod 600 $PRIVATE_KEY_FILE
-#
-ssh-keygen -f '/home/romain/.ssh/known_hosts' -R "$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw aws_bastion_ip)"
-ssh-keygen -f '/home/romain/.ssh/known_hosts' -R "$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw azure_bastion_ip)"
-ssh-keygen -f '/home/romain/.ssh/known_hosts' -R "$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw gcp_bastion_ip)"
+
+rm -rf ssh/*
+cp $PRIVATE_KEY_FILE ssh/id_rsa
+
+touch ssh/config
+
+handleBastionHost "aws-bastion" "$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw aws_bastion_ip)" "admin"
+handlePrivateHost "aws-control-plane" "$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw aws_control_plane_ip)" "admin" "aws-bastion"
+terraform -chdir=$SCRIPT_DIR/../terraform output -json aws_workers_ips | jq -r 'to_entries[] | [.key, .value] | @tsv' |
+while IFS=$'\t' read -r index element; do
+    handlePrivateHost "aws-worker-$index" "$element" "admin" "aws-bastion"
+done
+
+handleBastionHost "azure-bastion" "$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw azure_bastion_ip)" "admin_azure"
+terraform -chdir=$SCRIPT_DIR/../terraform output -json azure_workers_ips | jq -r 'to_entries[] | [.key, .value] | @tsv' |
+while IFS=$'\t' read -r index element; do
+    handlePrivateHost "azure-worker-$index" "$element" "admin_azure" "azure-bastion"
+done
+
+handleBastionHost "gcp-bastion" "$(terraform -chdir=$SCRIPT_DIR/../terraform output -raw gcp_bastion_ip)" "admin"
+terraform -chdir=$SCRIPT_DIR/../terraform output -json gcp_workers_ips | jq -r 'to_entries[] | [.key, .value] | @tsv' |
+while IFS=$'\t' read -r index element; do
+    handlePrivateHost "gcp-worker-$index" "$element" "admin" "gcp-bastion"
+done
 
 sleep 10s
 ANSIBLE_CONFIG=$SCRIPT_DIR/../ansible/ansible.cfg ansible-playbook \

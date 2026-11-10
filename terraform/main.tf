@@ -155,20 +155,3 @@ module "gcp_security" {
   private_subnet_cidr = module.gcp_network.private_subnet_cidr
   public_subnet_cidr = module.gcp_network.public_subnet_cidr
 }
-
-output "private_key" {
-  value = tls_private_key.main.private_key_openssh
-  sensitive = true
-}
-
-output "aws_bastion_ip" {
-  value = module.aws_vm.bastion_public_ip
-}
-
-output "azure_bastion_ip" {
-  value = module.azure_network.bastion_public_ip_address
-}
-
-output "gcp_bastion_ip" {
-  value = module.gcp_vm.bastion_public_ip
-}
