@@ -1,0 +1,17 @@
+- name: Local configuration
+  hosts: local
+  connection: local
+  become: true
+
+  tasks:
+    - name: Ensure ssh config file present
+      become: false
+      ansible.builtin.template:
+        src: "ssh_config.j2"
+        dest: "{{ project_path }}/ssh/config"
+        mode: "0644"
+
+    - name: Set /etc/hosts line for registry.devopsshowcase.dev
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "127.0.0.1       registry.devopsshowcase.dev"

@@ -1,0 +1,59 @@
+Host aws-bastion
+      HostName                    {{ hostvars['aws-bastion']['public_ip'] }}
+      User                        {{ hostvars['aws-bastion']['ansible_user'] }}
+      IdentityFile                {{ private_key_file }}
+      StrictHostKeyChecking       no
+      UserKnownHostsFile          /dev/null
+      PasswordAuthentication      no
+
+{% for host in groups['aws_private'] %}
+Host {{ host }}
+      HostName                    {{ hostvars[host]['private_ip'] }}
+      User                        {{ hostvars[host]['ansible_user'] }}
+      IdentityFile                {{ private_key_file }}
+      StrictHostKeyChecking       no
+      PasswordAuthentication      no
+      UserKnownHostsFile          /dev/null
+      ProxyJump                   aws-bastion
+
+{% endfor %}
+Host azure-bastion
+      HostName                    {{ hostvars['azure-bastion']['public_ip'] }}
+      User                        {{ hostvars['azure-bastion']['ansible_user'] }}
+      IdentityFile                {{ private_key_file }}
+      StrictHostKeyChecking       no
+      UserKnownHostsFile          /dev/null
+      PasswordAuthentication      no
+
+{% for host in groups['azure_private'] %}
+Host {{ host }}
+      HostName                    {{ hostvars[host]['private_ip'] }}
+      User                        {{ hostvars[host]['ansible_user'] }}
+      IdentityFile                {{ private_key_file }}
+      StrictHostKeyChecking       no
+      PasswordAuthentication      no
+      UserKnownHostsFile          /dev/null
+      ProxyJump                   azure-bastion
+
+{% endfor %}
+Host gcp-bastion
+      HostName                    {{ hostvars['gcp-bastion']['public_ip'] }}
+      User                        {{ hostvars['gcp-bastion']['ansible_user'] }}
+      IdentityFile                {{ private_key_file }}
+      StrictHostKeyChecking       no
+      UserKnownHostsFile          /dev/null
+      PasswordAuthentication      no
+
+{% for host in groups['gcp_private'] %}
+Host {{ host }}
+      HostName                    {{ hostvars[host]['private_ip'] }}
+      User                        {{ hostvars[host]['ansible_user'] }}
+      IdentityFile                {{ private_key_file }}
+      StrictHostKeyChecking       no
+      PasswordAuthentication      no
+      UserKnownHostsFile          /dev/null
+      ProxyJump                   gcp-bastion
+
+{% endfor %}
+
+

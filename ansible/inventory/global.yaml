@@ -1,15 +1,23 @@
 all:
+  hosts:
+    local:
+      ansible_connection: local
   children:
-    bastion:
+    remote:
       children:
-        aws_bastion:
-        azure_bastion:
-        gcp_bastion:
-    control_plane:
-      children:
-        aws_control_plane:
-    worker:
-      children:
-        aws_worker:
-        azure_worker:
-        gcp_worker:
+        bastion:
+          children:
+            aws_bastion:
+            azure_bastion:
+            gcp_bastion:
+        control_plane:
+          children:
+            aws_control_plane:
+        worker:
+          children:
+            aws_worker:
+            azure_worker:
+            gcp_worker:
+        aws:
+        azure:
+        gcp:

@@ -1,9 +1,6 @@
 - name: Control plane configuration
   hosts: control_plane
   become: true
-  vars:
-    gateway_cert: "{{ lookup('ansible.builtin.file', gateway_cert_file) }}"
-    gateway_cert_key: "{{ lookup('ansible.builtin.file', gateway_cert_key_file) }}"
   roles:
     - role: containerd
       vars:
@@ -211,12 +208,30 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
 
+    - name: Generate gateway certificate private key
+      ansible.builtin.command:
+        cmd: openssl genrsa 2048
+      register: gateway_certificate_private_key_command
+      changed_when: false
+
+    - name: Generate gateway certificate
+      ansible.builtin.shell: openssl req -new -x509 -key <(printf '%s\n' "$CERT_KEY" ) -days 365 -subj "/CN=*.devopsshowcase.dev"
+      args:
+        executable: /bin/bash
+      environment:
+        CERT_KEY: "{{ gateway_certificate_private_key_command.stdout }}"
+      register: gateway_certificate_command
+      changed_when: false
+
     - name: Ensure /home/admin/resources/02-network.yaml exists
       ansible.builtin.template:
         src: kubernetes/resources/02-network.j2
         dest: /home/admin/resources/02-network.yaml
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
+      vars:
+        gateway_cert: "{{ gateway_certificate_command.stdout }}"
+        gateway_cert_key: "{{ gateway_certificate_private_key_command.stdout }}"
 
     - name: Ensure /home/admin/resources/03-storage.yaml exists
       ansible.builtin.copy:

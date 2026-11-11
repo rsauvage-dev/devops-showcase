@@ -16,3 +16,5 @@ keyed_groups:
 
 compose:
   ansible_host: "public_ipv4_address | first if tags.Subnet == 'public' else private_ipv4_addresses | first"
+  public_ip: "public_ipv4_address | first if tags.Subnet == 'public' else None"
+  private_ip: "private_ipv4_addresses | first"
