@@ -173,11 +173,11 @@
         path: /home/admin/hubble-cli-install.sh
         state: absent
 
-    - name: Enable cilium hubble
-      become: false
-      ansible.builtin.command:
-        cmd: cilium hubble enable
-      changed_when: false
+    #- name: Enable cilium hubble
+    #  become: false
+    #  ansible.builtin.command:
+    #    cmd: cilium hubble enable
+    #  changed_when: false
 
     - name: Create a new token and print the join command
       ansible.builtin.command:

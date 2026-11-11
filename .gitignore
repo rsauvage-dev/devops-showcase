@@ -3,3 +3,4 @@ terraform/.terraform/*
 app/.idea
 app/.gradle
 app/build
+ssh/*

@@ -1,0 +1,4 @@
+server = "https://registry.devopsshowcase.dev"
+
+[host."registry.devopsshowcase.dev"]
+  skip_verify = true

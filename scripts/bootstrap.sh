@@ -3,38 +3,40 @@ set -Eeuo pipefail
 SCRIPT_DIR=$(dirname "$(realpath $0)")
 
 handleBastionHost() {
-  echo "Host $1" >> ssh/config
-  echo "      HostName                    $2" >> ssh/config
-  echo "      User                        $3" >> ssh/config
-  echo "      IdentityFile                $SCRIPT_DIR/../ssh/id_rsa" >> ssh/config
-  echo "      StrictHostKeyChecking       no" >> ssh/config
-  echo "      PasswordAuthentication      no" >> ssh/config
-  echo "" >> ssh/config
+  echo "Host $1" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      HostName                    $2" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      User                        $3" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      IdentityFile                $SCRIPT_DIR/../ssh/id_rsa" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      StrictHostKeyChecking       no" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      UserKnownHostsFile          /dev/null" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      PasswordAuthentication      no" >> "$SCRIPT_DIR/../ssh/config"
+  echo "" >> "$SCRIPT_DIR/../ssh/config"
 }
 
 handlePrivateHost() {
-  echo "Host $1" >> ssh/config
-  echo "      HostName                    $2" >> ssh/config
-  echo "      User                        $3" >> ssh/config
-  echo "      IdentityFile                $SCRIPT_DIR/../ssh/id_rsa" >> ssh/config
-  echo "      StrictHostKeyChecking       no" >> ssh/config
-  echo "      PasswordAuthentication      no" >> ssh/config
-  echo "      ProxyJump                   $4" >> ssh/config
-  echo "" >> ssh/config
+  echo "Host $1" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      HostName                    $2" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      User                        $3" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      IdentityFile                $SCRIPT_DIR/../ssh/id_rsa" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      StrictHostKeyChecking       no" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      PasswordAuthentication      no" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      UserKnownHostsFile          /dev/null" >> "$SCRIPT_DIR/../ssh/config"
+  echo "      ProxyJump                   $4" >> "$SCRIPT_DIR/../ssh/config"
+  echo "" >> "$SCRIPT_DIR/../ssh/config"
 }
-
-PRIVATE_KEY_FILE=$(mktemp)
-trap 'rm -f "$PRIVATE_KEY_FILE"' EXIT
 
 HOME_PUBLIC_IP="2.13.134.243"
 
 # aws login
+# az login
+# gcloud auth application-default login
+
 terraform -chdir=$SCRIPT_DIR/../terraform destroy -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
 terraform -chdir=$SCRIPT_DIR/../terraform apply -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
-terraform -chdir=$SCRIPT_DIR/../terraform output -raw private_key > $PRIVATE_KEY_FILE
 
 rm -rf ssh/*
-cp $PRIVATE_KEY_FILE ssh/id_rsa
+terraform -chdir=$SCRIPT_DIR/../terraform output -raw private_key > "$SCRIPT_DIR/../ssh/id_rsa"
+chmod 600 "$SCRIPT_DIR/../ssh/id_rsa"
 
 touch ssh/config
 
@@ -61,10 +63,12 @@ sleep 10s
 ANSIBLE_CONFIG=$SCRIPT_DIR/../ansible/ansible.cfg ansible-playbook \
   $SCRIPT_DIR/../ansible/playbooks/site.yaml \
   -e "home_public_ip=$HOME_PUBLIC_IP" \
-  -e "private_key_file=$PRIVATE_KEY_FILE" \
+  -e "private_key_file=$SCRIPT_DIR/../ssh/id_rsa" \
   -e "gateway_cert_file=gateway.crt" \
   -e "gateway_cert_key_file=gateway.key"
 
 # docker build -t registry.devopsshowcase.dev/app:latest $SCRIPT_DIR/../app
 # docker push registry.devopsshowcase.dev/app:latest
 # *.devopsshowcase.dev
+
+# curl -k --resolve registry.devopsshowcase.dev:443:10.0.0.7 https://registry.devopsshowcase.dev/v2/

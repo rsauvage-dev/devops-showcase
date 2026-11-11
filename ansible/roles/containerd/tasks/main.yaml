@@ -38,13 +38,47 @@
 
 - name: Ensure containerd config is present
   ansible.builtin.copy:
-    content: "{{ containerd_default_config.stdout | regex_replace('SystemdCgroup = .*', 'SystemdCgroup = ' ~ (containerd_config_systemdcgroup | lower)) }}"
+    content: "{{ containerd_default_config.stdout }}"
     dest: /etc/containerd/config.toml
     owner: root
     group: root
     mode: '0644'
   when: containerd_default_config.rc == 0
   register: ensure_containerd_config_present
+
+- name: Ensure containerd config SystemdCgroup line is set
+  ansible.builtin.lineinfile:
+    path: /etc/containerd/config.toml
+    regexp: "SystemdCgroup ="
+    line: "SystemdCgroup = {{ containerd_config_systemdcgroup | lower }}"
+  register: ensure_containerd_config_systemcgroup_line_set
+
+- name: Ensure containerd config cri images registry config path  line is set
+  ansible.builtin.lineinfile:
+    path: /etc/containerd/config.toml
+    insertafter: "\\[plugins\\.'io\\.containerd\\.cri\\.v1\\.images'\\.registry\\]"
+    firstmatch: true
+    search_string: "config_path ="
+    line: "      config_path = '/etc/containerd/certs.d'"
+  register: ensure_containerd_config_cri_images_registry_config_line_set
+
+
+- name: Ensure /etc/containerd/certs.d exists
+  ansible.builtin.file:
+    path: /etc/containerd/certs.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  register: ensure_containerd_certs_directory_exists
+
+- name: Ensure registry.devlopsshowcase.dev containerd cert exists
+  ansible.builtin.copy:
+    src: registry.devopsshowcase.dev
+    dest: /etc/containerd/certs.d/
+    owner: root
+    group: root
+  register: ensure_registry_devlopsshowcase_dev_containerd_certs_directory
 
 - name: Ensure containerd service is started and enabled
   ansible.builtin.systemd_service:
@@ -58,4 +92,11 @@
     name: containerd
     state: restarted
     daemon_reload: true
-  when: ensure_containerd_package_present.changed or ensure_etc_containerd_exists.changed or ensure_containerd_config_present.changed
+  when: >-
+    ensure_containerd_package_present.changed
+    or ensure_etc_containerd_exists.changed
+    or ensure_containerd_config_present.changed
+    or ensure_containerd_config_systemcgroup_line_set.changed
+    or ensure_containerd_config_cri_images_registry_config_line_set.changed
+    or ensure_containerd_certs_directory_exists.changed
+    or ensure_registry_devlopsshowcase_dev_containerd_certs_directory.changed
