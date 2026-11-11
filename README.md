@@ -131,6 +131,22 @@ AWS, Azure, GCP
   - Penser à donner le label gateway-node=true aux noeuds éligibles pour que le LB les prenne en compte
   - Checké : les deux mécanismes ont beau agir sur le même LB créé, pas moyen de centraliser. 
 
+### Notions Kubernetes
+- Service :
+  - ClusterIP : mise en place d'une IP virtuelle permettant d'accéder à N pods
+    - le routage est niveau L3-L4 : purement de la répartition de charge et de la redondance, mais pas d'intelligence de routage
+    - CoreDNS crée une entrée dns nommée selon le pattern <service_name>.<namespace>.svc.cluster.local, qui pointe sur cette IP
+  - headless (type ClusterIp, avec champ clusterIp: None) : Ne met pas en place cette ip virtuelle
+    - pas de routage mis en place niveau L3-L4
+    - Core Dns crée la même entrée, mais qui pointe vers les 3 IP !
+- Deployment : pas d'identité individuelle des pods. Pas d'ordinal (numéro de pod), pas d'ordre de création / suppression
+  - Un pod de déploiement n'a ni nom stable, ni ip stable. Pas idéal pour du stateful
+- Statefulset : tout l'inverse : ordre de création et suppression contrôlé, identité individuelle des nodes (numéro)
+  - Un pod de statefulset a un nom stable, mais ip toujours non stable
+- La combinaison statefulset + Cluster IP fait sens pour registry :
+  - 1 seul pod pour l'instant mais évolutif, et il a un stockage qui rend le stateful nécessaire
+  - Cluster IP : permet à la gateway de se baser sur l'IP stable du service plutôt que sur un enregistrement DNS, à priori plus stable
+
 
 ### Workflow
 
