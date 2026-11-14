@@ -172,14 +172,11 @@ AWS, Azure, GCP
   
 ### Next
 
-- Ansible : créer automatiquement /opt/data ?
   - Fait, mais à faire évoluer, probablement
-- Test sans mtu: 1450
 - cni: chainingMode: none : vérifier raison
-- Réviser Gateway de manière générale (GatewayClass, Gateway)
 - Implémenter OTEL dans le cluster
   - CiliumGatewayClassConfig inclut des options de telemetry, à voir
-- Poursuivre le refacto pour utilisation private key & config dédiés
+- Utiliser kustomize pour gérer les fichiers de conf (configMapGeneration)
 
 ### Infrastructure
 
@@ -195,4 +192,3 @@ AWS, Azure, GCP
 
 ## En cours
 
-Autoriser AWS bastion et private à recevoir les requêtes coté azure 

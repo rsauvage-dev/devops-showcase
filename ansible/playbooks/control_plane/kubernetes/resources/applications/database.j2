@@ -55,6 +55,22 @@ spec:
     requests:
       storage: 8Gi
 ---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: database
+  namespace: database
+data:
+  init.sql: |
+    CREATE TABLE thing(
+        id uuid PRIMARY KEY,
+        name TEXT NOT NULL
+    );
+
+    INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 1');
+    INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 2');
+    INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 3');
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -77,6 +93,9 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgres
+            - name: init
+              mountPath: "/docker-entrypoint-initdb.d"
+              readOnly: true
           env:
             - name: POSTGRES_USER
               value: user
@@ -91,3 +110,9 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: database
+        - name: init
+          configMap:
+            name: database
+            items:
+              - key: "init.sql"
+                path: "init.sql"

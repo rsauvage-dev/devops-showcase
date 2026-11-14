@@ -1,0 +1,24 @@
+services:
+  #devopsshowcase-app:
+  #  image: registry.devopsshowcase.dev/app:latest
+  #  build: .
+  #  container_name: devopsshowcase-app
+  #  environment:
+  #    DATABASE_HOST: 127.0.0.1
+  #    DATABASE_USER: user
+  #    DATABASE_PASSWORD: password
+  #    DATABASE_NAME: db
+  #  network_mode: host
+  #  depends_on:
+  #    - devopsshowcase-database
+  devopsshowcase-database:
+    image: postgres:18.7
+    container_name: devopsshowcase-database
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: db
+    volumes:
+      - ./data:/var/lib/postgres
+    network_mode: host
+
