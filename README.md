@@ -129,7 +129,7 @@ AWS, Azure, GCP
       - Ce qui est le cas du LB, car Cilium le crée automatiquement quand on déclare gatewayAPI.enabled: true dans cilium values
       - Le comportement Node IPAM LB est activé grace à loadBalancerClass: io.cilium/node
   - Penser à donner le label gateway-node=true aux noeuds éligibles pour que le LB les prenne en compte
-  - Checké : les deux mécanismes ont beau agir sur le même LB créé, pas moyen de centraliser. 
+  - Checké : les deux mécanismes ont beau agir sur le même LB créé, pas moyen de centraliser.
 
 ### Notions Kubernetes
 - Service :
@@ -146,8 +146,22 @@ AWS, Azure, GCP
 - La combinaison statefulset + Cluster IP fait sens pour registry :
   - 1 seul pod pour l'instant mais évolutif, et il a un stockage qui rend le stateful nécessaire
   - Cluster IP : permet à la gateway de se baser sur l'IP stable du service plutôt que sur un enregistrement DNS, à priori plus stable
-
-
+- Storage : plusieurs classes de gestion de storage
+  - classe local storage : crée un PersistentVolume (au moment ou c'est nécessaire avec WaitForFirstConsumer) sur un noeud disponible (correspondant au node affinity)
+    - Attention ! il ne crée pas le storage par noeud elligible. Il en crée un, point barre
+  - local persistent static volume provisionner : automatise la création des PV selon les règles dans sa déclaration
+    - Exemple : on lui donne un chemin genre /opt/data, et il va créer un persistent volume pour chaque sous dossier, sur chaque noeud disposant du chemin /opt/data
+      - Pas terrible pour notre cas car ne détecte que les mounts : un dossier n'a pas de capacité fixe. K8s a besoin de connaitre la capacité, donc il compte sur le fait que ce soit un dossier mounted
+        - Il estimerait la capacité d'un dossier via celle du disque. Donc il penserait qu'il y a N fois X Go, N = nombre de dossiers, X = Capacité totale du disque
+- Secrets : natif vs external
+  - natif : objet kubernetes. Stocké dans l'etcd du cluster. 
+    - Si une ressource veut y accéder, elle doit faire partie du même namespace
+      - Conseillé : 
+        - créer le secret dans chaque namespace qui doit s'en servir
+        - Ne jamais stocker le namespace dans un fichier yaml à apply destiné à être versionné
+          - TODO : Amélioration gestion secrets
+    - Mais si une application externe utilise l'API Kubernetes, elle peut l'obtenir qu'importe le namespace, si elle porte un ServiceAccount et le RBAC associé
+  - external : piloté par un external secret operator
 ### Workflow
 
 - terraform apply

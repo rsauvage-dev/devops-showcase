@@ -2,6 +2,7 @@
 Address = 10.1.0.1/24
 ListenPort = 51820
 PrivateKey = {{ wireguard_private_key }}
+MTU = 1400
 
 [Peer]
 PublicKey = {{ hostvars['azure-bastion']['wireguard_public_key'] }}

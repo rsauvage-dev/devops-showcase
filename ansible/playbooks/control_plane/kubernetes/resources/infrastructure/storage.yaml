@@ -8,17 +8,44 @@ volumeBindingMode: WaitForFirstConsumer
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: data-pv
+  name: registry
 spec:
+  storageClassName: local-storage
+  volumeMode: Filesystem
   capacity:
     storage: 8Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Delete
+  local:
+    path: /opt/data
+  claimRef:
+    namespace: registry
+    name: registry
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: node-role.kubernetes.io/control-plane
+              operator: DoesNotExist
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: database
+spec:
+  storageClassName: local-storage
   volumeMode: Filesystem
+  capacity:
+    storage: 8Gi
   accessModes:
     - ReadWriteOnce
   persistentVolumeReclaimPolicy: Retain
-  storageClassName: local-storage
   local:
     path: /opt/data
+  claimRef:
+    namespace: database
+    name: database
   nodeAffinity:
     required:
       nodeSelectorTerms:

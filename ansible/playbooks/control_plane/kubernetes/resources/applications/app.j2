@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: app
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: app-route
+  namespace: app
+spec:
+  parentRefs:
+    - name: gateway
+      namespace: network
+  hostnames:
+    - app.devopsshowcase.dev
+  rules:
+    - backendRefs:
+        - name: app
+          port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+  namespace: app
+spec:
+  type: ClusterIP
+  selector:
+    app: app
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-password
+  namespace: app
+type: Opaque
+stringData:
+  password: {{ postgres_password }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  namespace: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: app
+  template:
+    metadata:
+      labels:
+        app: app
+    spec:
+      containers:
+        - name: app
+          image: registry.devopsshowcase.dev/app:latest
+          env:
+            - name: DATABASE_HOST
+              value: database.database
+            - name: DATABASE_USER
+              value: user
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-password
+                  key: password
+            - name: DATABASE_NAME
+              value: db
+          readinessProbe:
+            httpGet:
+              path: /api/health/readiness
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /api/health/liveness
+              port: 8080
+            periodSeconds: 10

@@ -240,12 +240,23 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
 
-    - name: Ensure /home/admin/resources/applications/app.yaml exists
-      ansible.builtin.copy:
-        src: kubernetes/resources/applications/app.yaml
+    - name: Ensure /home/admin/resources/applications/app.j2 exists
+      ansible.builtin.template:
+        src: kubernetes/resources/applications/app.j2
         dest: /home/admin/resources/applications/app.yaml
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
+      vars:
+        postgres_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-password length=16') }}"
+
+    - name: Ensure /home/admin/resources/applications/database.j2 exists
+      ansible.builtin.template:
+        src: kubernetes/resources/applications/database.j2
+        dest: /home/admin/resources/applications/database.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+      vars:
+        postgres_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-password length=16') }}"
 
     - name: Apply kubernetes resources
       become: false

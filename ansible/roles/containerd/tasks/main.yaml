@@ -72,13 +72,13 @@
     mode: '0755'
   register: ensure_containerd_certs_directory_exists
 
-- name: Ensure registry.devlopsshowcase.dev containerd cert exists
+- name: Ensure registry.devopsshowcase.dev containerd cert exists
   ansible.builtin.copy:
     src: registry.devopsshowcase.dev
     dest: /etc/containerd/certs.d/
     owner: root
     group: root
-  register: ensure_registry_devlopsshowcase_dev_containerd_certs_directory
+  register: ensure_registry_devopsshowcase_dev_containerd_certs_directory
 
 - name: Ensure containerd service is started and enabled
   ansible.builtin.systemd_service:
@@ -99,4 +99,4 @@
     or ensure_containerd_config_systemcgroup_line_set.changed
     or ensure_containerd_config_cri_images_registry_config_line_set.changed
     or ensure_containerd_certs_directory_exists.changed
-    or ensure_registry_devlopsshowcase_dev_containerd_certs_directory.changed
+    or ensure_registry_devopsshowcase_dev_containerd_certs_directory.changed

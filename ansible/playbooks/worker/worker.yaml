@@ -16,6 +16,11 @@
         state: present
         reload: true
 
+    - name: Ensure /etc/hosts line for registry.devopsshowcase.dev present
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "{{ private_ip }}       registry.devopsshowcase.dev"
+
     - name: Adding kubernetes repository
       ansible.builtin.deb822_repository:
         name: kubernetes
