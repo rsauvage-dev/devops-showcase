@@ -190,6 +190,7 @@ AWS, Azure, GCP
 - Implémenter OTEL dans le cluster
   - CiliumGatewayClassConfig inclut des options de telemetry, à voir
 - Utiliser kustomize pour gérer les fichiers de conf (configMapGeneration)
+- Rendre Ansible vraiment idempotent (pas toujours le cas ici)
 
 ### Infrastructure
 
