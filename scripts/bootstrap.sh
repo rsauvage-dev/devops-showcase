@@ -30,6 +30,6 @@ sudo ssh -F "$SCRIPT_DIR/../ssh/config" -N -f -L "443:$(terraform -chdir=$SCRIPT
 docker build -t registry.devopsshowcase.dev/app:latest $SCRIPT_DIR/../app
 docker push registry.devopsshowcase.dev/app:latest
 
-sleep 30s
+sleep 45s
 
 curl -vk https://app.devopsshowcase.dev/api/thing

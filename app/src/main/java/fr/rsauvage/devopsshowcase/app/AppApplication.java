@@ -3,6 +3,7 @@ package fr.rsauvage.devopsshowcase.app;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import fr.rsauvage.devopsshowcase.app.health.HealthModule;
+import fr.rsauvage.devopsshowcase.app.stress.StressModule;
 import fr.rsauvage.devopsshowcase.app.thing.ThingModule;
 import org.springframework.beans.factory.BeanRegistrar;
 import org.springframework.beans.factory.BeanRegistry;
@@ -14,7 +15,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 @EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)
-@Import(value = {AppApplication.AppModule.class, ThingModule.class, HealthModule.class})
+@Import(value = {AppApplication.AppModule.class, HealthModule.class, StressModule.class, ThingModule.class})
 public class AppApplication {
 
     public static void main(String[] args) {

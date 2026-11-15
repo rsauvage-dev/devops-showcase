@@ -79,6 +79,16 @@ AWS, Azure, GCP
   - Dont cilium
 - Configuration d'un stateful state Registry (Distribution)
   - Accessible pour l'instant via NodePort (30050), image push depuis local grace au ssh tunneling (ssh -N -f -L 5000:127.0.0.1:30050 aws-cicd, image taggée 127.0.0.1:5000/...)
+- Provisionnements de vms sur aws, azure et gcp, mises en réseau via wireguard, firewall et routing
+- Remplacement de NodePorts par gateway
+  - Utilise Cilium Node IPAM LB, pour que la gateway soit accessible sur chaque noeud du cluster (hors control plane)
+- configuration locale des registry pour que K8S puisse s'en servir (il héberge son propre registry)
+- Pas de gestion de storage plus poussée qui en vaille la peine que local provisionning, voir détails
+- configuration d'un déploiement d'une app Spring dont l'image est poussée depuis home
+- configuration d'un statefulset (1 pod pour l'instant) postgresql, avec env et secrets (secret natif, pas externalisé)
+- MaJ app Spring pour lecture des données en base
+- Installation de metrics server
+  - Patché pour utiliser --kubelet-insecure-tls
 
   
 ### Ansible
@@ -162,6 +172,10 @@ AWS, Azure, GCP
           - TODO : Amélioration gestion secrets
     - Mais si une application externe utilise l'API Kubernetes, elle peut l'obtenir qu'importe le namespace, si elle porte un ServiceAccount et le RBAC associé
   - external : piloté par un external secret operator
+- metrics-server
+  - Deployment, pas CRD
+  - A installer pour pouvoir utiliser kubectl top et l'autoscaling
+  - sur un cluster "de test", nécessite de passer l'arg --kubelet-insecure-tls au container dans le template
 ### Workflow
 
 - terraform apply
@@ -172,7 +186,6 @@ AWS, Azure, GCP
   
 ### Next
 
-  - Fait, mais à faire évoluer, probablement
 - cni: chainingMode: none : vérifier raison
 - Implémenter OTEL dans le cluster
   - CiliumGatewayClassConfig inclut des options de telemetry, à voir
@@ -185,7 +198,6 @@ AWS, Azure, GCP
   - Utiliser un commit hook qui va déclencher l'event
   - Spawner un job k8s qui va builder l'image, la push et mettre à jour le deployment
 - APP :
-  - Créer app web simple qui lit et enregistre des données (read)
   - Similer de la charge en lecture et en écriture
   - Détecter qui est le bottleneck (web ou BDD), et scaler le deployment ou le statefulset, en fonction
   - Monitorer pour déclencher le scaling / prouver qu'il était nécessaire, prouver qu'il est efficace

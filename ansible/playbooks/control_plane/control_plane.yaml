@@ -85,7 +85,7 @@
     - name: Install kubernetes gateway CRDs
       become: false
       ansible.builtin.command:
-        cmd: kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
+        cmd: kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
       when: kubernetes_gateway_crds.rc != 0
 
     - name: Check cilium cli
@@ -199,6 +199,29 @@
         CERT_KEY: "{{ gateway_certificate_private_key_command.stdout }}"
       register: gateway_certificate_command
       changed_when: false
+
+    - name: Ensure /home/admin/resources/sig exists
+      ansible.builtin.file:
+        path: /home/admin/resources/sig
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    - name: Ensure /home/admin/resources/sig/metrics-server exists
+      ansible.builtin.file:
+        path: /home/admin/resources/sig/metrics-server
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    - name: Ensure /home/admin/resources/sig/metrics-server/components.yaml exists
+      ansible.builtin.copy:
+        src: kubernetes/resources/sig/metrics-server/components.yaml
+        dest: /home/admin/resources/sig/metrics-server/components.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
 
     - name: Ensure /home/admin/resources/infrastructure exists
       ansible.builtin.file:
