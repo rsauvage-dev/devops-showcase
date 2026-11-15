@@ -176,6 +176,24 @@ AWS, Azure, GCP
   - Deployment, pas CRD
   - A installer pour pouvoir utiliser kubectl top et l'autoscaling
   - sur un cluster "de test", nécessite de passer l'arg --kubelet-insecure-tls au container dans le template
+
+### Postgresql HA
+- Systeme choisi : Log-Shipping, steaming replication:
+  - Le primary envoie en permanance les logs vers les standby, en TCP
+- Workflow pertinent pour K8S :
+  - X instances de postgresql existent, une est primary, les autres sont replicas
+  - Un service ClusterIP pointe vers ce primary
+  - Un élément tiers vérifie si le primary répond toujours, et si ce n'est pas le cas, bascule
+  - Cet élément tiers modifie le selector du service pour qu'il pointe vers le nouveau primary
+- Implémentations possibles :
+  - cloudnativepg : très intégré K8S, très efficace, mais abstrait tout (même postgres, il est géré par postgres)
+  - patroni : standalone mais intégrable proprement avec K8S pour obtention du workflow ci dessus
+    - Utilise le etcd du cluster comme DCS (Distributed Configuration Store) grace aux features qu'ils propose
+    - gère les labels comme cité au dessus
+  - le faire avec un controller maison : trop compliqué, trop poussé pour ce projet
+  - Ne pas utiliser les possibilités K8S ? dommage, nécessite d'impliquer HAProxy ou similaire, et un etcd en plus. Doublonne K8s
+- Conclusion : Va pour patroni
+
 ### Workflow
 
 - terraform apply
@@ -199,7 +217,7 @@ AWS, Azure, GCP
   - Utiliser un commit hook qui va déclencher l'event
   - Spawner un job k8s qui va builder l'image, la push et mettre à jour le deployment
 - APP :
-  - Similer de la charge en lecture et en écriture
+  - Simuler de la charge en lecture et en écriture
   - Détecter qui est le bottleneck (web ou BDD), et scaler le deployment ou le statefulset, en fonction
   - Monitorer pour déclencher le scaling / prouver qu'il était nécessaire, prouver qu'il est efficace
 
