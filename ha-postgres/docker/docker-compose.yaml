@@ -1,0 +1,31 @@
+services:
+  postgres-primary:
+    image: ha-postgres:latest
+    build: .
+    container_name: postgres-primary
+    environment:
+      POSTGRES_DB: db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      MODE: primary
+    networks:
+      - pg-network
+
+  postgres-standby:
+    image: ha-postgres:latest
+    build: .
+    container_name: postgres-standby
+    environment:
+      POSTGRES_DB: db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      MODE: standby
+    networks:
+      - pg-network
+
+networks:
+  pg-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.18.0.0/24
