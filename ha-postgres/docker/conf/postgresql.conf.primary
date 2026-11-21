@@ -1,0 +1,9 @@
+data_directory = '/postgres/data'
+hba_file = '/postgres/conf/pg_hba.conf'
+
+listen_addresses = '*'
+port = 5432
+
+wal_level = replica
+max_wal_senders = 5
+max_replication_slots = 10
