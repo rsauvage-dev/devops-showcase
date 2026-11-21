@@ -4,10 +4,9 @@ services:
     build: .
     container_name: postgres-primary
     environment:
-      POSTGRES_DB: db
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-      MODE: primary
+      ORDINAL: "0"
+    ports:
+      - 5432:5432
     networks:
       - pg-network
 
@@ -16,12 +15,13 @@ services:
     build: .
     container_name: postgres-standby
     environment:
-      POSTGRES_DB: db
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-      MODE: standby
+      ORDINAL: "1"
+    ports:
+      - 5433:5432
     networks:
       - pg-network
+    depends_on:
+      - postgres-primary
 
 networks:
   pg-network:

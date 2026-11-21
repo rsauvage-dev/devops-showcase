@@ -29,6 +29,8 @@ sleep 60s
 sudo ssh -F "$SCRIPT_DIR/../ssh/config" -N -f -L "443:$(terraform -chdir=$SCRIPT_DIR/../terraform output -json | jq -r '.aws_workers_ips.value.[0]'):443" aws-bastion
 docker build -t registry.devopsshowcase.dev/app:latest $SCRIPT_DIR/../app
 docker push registry.devopsshowcase.dev/app:latest
+docker build -t registry.devopsshowcase.dev/ha-postgres:latest $SCRIPT_DIR/../ha-postgres/
+docker push registry.devopsshowcase.dev/ha-postgres:latest
 
 sleep 45s
 

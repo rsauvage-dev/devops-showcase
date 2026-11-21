@@ -1,0 +1,7 @@
+data_directory = '/postgres/data'
+hba_file = '/postgres/conf/pg_hba.conf'
+
+listen_addresses = '*'
+port = 5432
+
+hot_standby = on

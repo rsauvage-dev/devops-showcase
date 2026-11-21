@@ -1,6 +1,0 @@
-data_directory = '/data/postgres'
-
-listen_addresses = '*'
-port = 5432
-
-hot_standby = on

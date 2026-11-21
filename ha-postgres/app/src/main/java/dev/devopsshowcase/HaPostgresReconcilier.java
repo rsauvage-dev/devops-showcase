@@ -1,51 +1,37 @@
 package dev.devopsshowcase;
 
+import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.apps.StatefulSet;
-import io.fabric8.kubernetes.api.model.apps.StatefulSetBuilder;
+import io.javaoperatorsdk.operator.api.config.informer.InformerEventSourceConfiguration;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
+import io.javaoperatorsdk.operator.api.reconciler.EventSourceContext;
 import io.javaoperatorsdk.operator.api.reconciler.Reconciler;
 import io.javaoperatorsdk.operator.api.reconciler.UpdateControl;
+import io.javaoperatorsdk.operator.processing.event.source.EventSource;
+import io.javaoperatorsdk.operator.processing.event.source.informer.InformerEventSource;
+
+import java.util.List;
+import java.util.Optional;
 
 public class HaPostgresReconcilier implements Reconciler<HaPostgres> {
 
     public HaPostgresReconcilier() {
     }
 
+    @Override
+    public List<EventSource<?, HaPostgres>> prepareEventSources(EventSourceContext<HaPostgres> context) {
+        var podInformerEventSourceConfiguration = InformerEventSourceConfiguration
+                .from(Pod.class, HaPostgres.class)
+                .withSecondaryToPrimaryMapper(new PodToHaPostgresMapper(context.getClient()))
+                .build();
+        return List.of(new InformerEventSource<>(podInformerEventSourceConfiguration));
+    }
 
     @Override
     public UpdateControl<HaPostgres> reconcile(HaPostgres resource, Context<HaPostgres> context) throws Exception {
-        var name = resource.getMetadata().getName();
-        var namespace = resource.getMetadata().getNamespace();
-        var imageVersion = resource.getSpec().getImageVersion();
-        var replicas = resource.getSpec().getReplicas();
+        Optional<StatefulSet> statefulSet = context.getSecondaryResource(StatefulSet.class);
 
-        StatefulSet statefulSet = new StatefulSetBuilder()
-            .withNewMetadata()
-                .withName(name)
-                .withNamespace(namespace)
-            .endMetadata()
-            .withNewSpec()
-                .withReplicas(replicas)
-                .withServiceName(name)
-                .withNewSelector()
-                    .addToMatchLabels("app", name)
-                .endSelector()
-                .withNewTemplate()
-                    .withNewMetadata()
-                        .addToLabels("app", name)
-                    .endMetadata()
-                    .withNewSpec()
-                        .addNewContainer()
-                            .withName("postgres")
-                            .withImage("postgres:%s".formatted(imageVersion))
-                        .endContainer()
-                    .endSpec()
-                .endTemplate()
-            .endSpec()
-        .build();
 
-        context.resourceOperations().serverSideApply(statefulSet);
-        
         return UpdateControl.noUpdate();
     }
 }
