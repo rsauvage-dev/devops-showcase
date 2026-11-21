@@ -5,6 +5,7 @@ services:
     container_name: postgres-primary
     environment:
       ORDINAL: "0"
+      PRIMARY_HOST: ""
     ports:
       - 5432:5432
     networks:
@@ -16,6 +17,7 @@ services:
     container_name: postgres-standby
     environment:
       ORDINAL: "1"
+      PRIMARY_host: "postgres-primary"
     ports:
       - 5433:5432
     networks:
