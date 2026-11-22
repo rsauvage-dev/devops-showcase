@@ -1,13 +1,10 @@
 package dev.devopsshowcase;
 
-import io.fabric8.kubernetes.api.model.ConfigMap;
 import io.fabric8.kubernetes.api.model.apps.StatefulSet;
 import io.fabric8.kubernetes.api.model.apps.StatefulSetBuilder;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.CRUDKubernetesDependentResource;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.KubernetesDependent;
-
-import java.util.Optional;
 
 @KubernetesDependent
 public class StatefulsetDependentResource extends CRUDKubernetesDependentResource<StatefulSet, HaPostgres> {
@@ -17,8 +14,6 @@ public class StatefulsetDependentResource extends CRUDKubernetesDependentResourc
         String name = primary.getMetadata().getName();
         String namespace = primary.getMetadata().getNamespace();
         Integer replicas = primary.getSpec().getReplicas();
-
-        Optional<ConfigMap> configMap = context.getSecondaryResource(ConfigMap.class);
 
         return new StatefulSetBuilder()
             .withNewMetadata()
@@ -39,14 +34,10 @@ public class StatefulsetDependentResource extends CRUDKubernetesDependentResourc
                         .addNewContainer()
                             .withName("ha-postgres")
                             .withImage("ha-postgres:latest")
-                            .addNewEnv()
-                                .withName("ORDINAL")
-                                .withNewValueFrom()
-                                    .withNewFieldRef()
-                                        .withFieldPath("metadata.labels['apps.kubernetes.io/pod-index']")
-                                    .endFieldRef()
-                                .endValueFrom()
-                            .endEnv()
+                            .addNewVolumeMount()
+                                .withName("roles-config-volume")
+                                .withMountPath("/etc/ha-postgres")
+                            .endVolumeMount()
                         .endContainer()
                         .addNewVolume()
                             .withName("roles-config-volume")
