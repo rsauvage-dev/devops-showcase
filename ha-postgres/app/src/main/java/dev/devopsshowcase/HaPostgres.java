@@ -12,13 +12,12 @@ import io.fabric8.kubernetes.model.annotation.Version;
 @Group("dev.devopsshowcase")
 public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPostgres.HaPostgresStatus> implements Namespaced {
 
-
-    public enum HaPostgresServerStatus {
-        UNKNOWN, PRIMARY, STANDBY
-    }
-
     public enum HaPostgresServerRole {
         PRIMARY, STANDBY
+    }
+
+    public enum HaPostgresServerStatus {
+        PENDING, PRIMARY, STANDBY, DOWN
     }
 
     public static class HaPostgresSpec {

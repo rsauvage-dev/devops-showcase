@@ -89,29 +89,31 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres> {
                 .map(i -> "%s-%d".formatted(name, i))
                 .collect(Collectors.toMap(Function.identity(), podName -> podsMap.containsKey(name)
                         ? HaPostgresReconcilier.getPodPostgresServerStatus(client, podsMap.get(podName))
-                        : HaPostgres.HaPostgresServerStatus.UNKNOWN)
+                        : HaPostgres.HaPostgresServerStatus.PENDING)
                 );
     }
 
     private static HaPostgres.HaPostgresServerStatus getPodPostgresServerStatus(KubernetesClient client, Pod pod) {
-        if (pod.getStatus() == null || !"Running".equals(pod.getStatus().getPhase())) return HaPostgres.HaPostgresServerStatus.UNKNOWN;
+        if (pod.getStatus() == null || !"Running".equals(pod.getStatus().getPhase())) return HaPostgres.HaPostgresServerStatus.PENDING;
         try (ExecWatch execWatch = client.pods().withName(pod.getMetadata().getName()).exec("/opt/install/scripts/get-status.sh")) {
             return HaPostgres.HaPostgresServerStatus.valueOf(new String(execWatch.getOutput().readAllBytes(), StandardCharsets.UTF_8));
         } catch (Exception e) {
-            return HaPostgres.HaPostgresServerStatus.UNKNOWN;
+            return HaPostgres.HaPostgresServerStatus.DOWN;
         }
     }
 
-    private static Map<String, HaPostgres.HaPostgresServerRole> computeDesiredRolesFromServerStatuses(Map<String, HaPostgres.HaPostgresServerStatus> statuses) {
-        List<String> keys = new ArrayList<>(statuses.keySet());
+    private static Map<String, HaPostgres.HaPostgresServerRole> computeDesiredRoleFromStatuses(Map<String, HaPostgres.HaPostgresServerStatus> statuses) {
+        // Si aucun pod, aucun statut
+        // Si tous pending, election primary #0
+        // Si un primary : check standby pointent vers primary si standby, pointage vers primary si pending
+        // Si plusieurs primary, on garde que le plus bas primary, pointage vers primary si pending, check standby pointent vers primary si standby
 
-        Integer desiredPrimaryIndex = IntStream.of(keys.size())
-                .filter(i -> HaPostgres.HaPostgresServerStatus.PRIMARY.equals(statuses.get(keys.get(i))))
-                .findFirst()
-                .orElse(0);
+        if (statuses.isEmpty()) return Collections.emptyMap();
+        var keys = statuses.keySet();
 
-        return IntStream.of(keys.size())
-                .boxed()
-                .collect(Collectors.toMap(keys::get, i -> i.equals(desiredPrimaryIndex) ? HaPostgres.HaPostgresServerRole.PRIMARY : HaPostgres.HaPostgresServerRole.STANDBY));
+        var primaries = keys.stream()
+                .filter(key -> statuses.get(key) == HaPostgres.HaPostgresServerStatus.PRIMARY)
+                .collect(Collectors.toSet());
+
     }
 }

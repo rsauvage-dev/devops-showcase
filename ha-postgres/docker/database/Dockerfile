@@ -2,14 +2,14 @@ FROM debian:trixie
 RUN apt-get update
 RUN apt-get install -y postgresql postgresql-client
 RUN mkdir /opt/install
-COPY start.sh /opt/install/start.sh
+COPY scripts /opt/install/scripts
 COPY conf /opt/install/conf
 COPY sql /opt/install/sql
-COPY scripts /opt/install/scripts
+RUN touch /opt/pending
 RUN mkdir -p /postgres/conf
 RUN mkdir -p /postgres/data
 RUN chmod 0700 /postgres/data
-RUN chown -R postgres:postgres /postgres
-RUN chmod +x /opt/install/start.sh
+RUN chown -R postgres:postgres /opt/pending /postgres
+RUN chmod +x /opt/install/scripts/start.sh
 USER postgres
-CMD ["/opt/install/start.sh"]
+CMD ["/opt/install/scripts/start.sh"]
