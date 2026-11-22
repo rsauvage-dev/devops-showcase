@@ -17,6 +17,10 @@ public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPost
         UNKNOWN, PRIMARY, STANDBY
     }
 
+    public enum HaPostgresServerRole {
+        PRIMARY, STANDBY
+    }
+
     public static class HaPostgresSpec {
         private Integer replicas;
 

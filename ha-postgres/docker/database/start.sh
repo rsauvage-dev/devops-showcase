@@ -3,7 +3,6 @@ set -Eeuo pipefail
 
 
 if [ $ORDINAL -eq 0 ]; then
-  echo "Primary!"
   /usr/lib/postgresql/17/bin/initdb -D /postgres/data
   /usr/lib/postgresql/17/bin/pg_ctl -D /postgres/data -w start
   /usr/lib/postgresql/17/bin/psql -v ON_ERROR_STOP=1 -d postgres -f /opt/install/sql/primary.sql

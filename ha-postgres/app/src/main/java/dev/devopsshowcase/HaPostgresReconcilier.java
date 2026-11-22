@@ -3,19 +3,25 @@ package dev.devopsshowcase;
 import io.fabric8.kubernetes.api.model.ConfigMap;
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.apps.StatefulSet;
+import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.ExecWatch;
 import io.javaoperatorsdk.operator.api.config.informer.InformerEventSourceConfiguration;
-import io.javaoperatorsdk.operator.api.reconciler.Context;
-import io.javaoperatorsdk.operator.api.reconciler.EventSourceContext;
-import io.javaoperatorsdk.operator.api.reconciler.Reconciler;
-import io.javaoperatorsdk.operator.api.reconciler.UpdateControl;
+import io.javaoperatorsdk.operator.api.reconciler.*;
+import io.javaoperatorsdk.operator.api.reconciler.dependent.Dependent;
 import io.javaoperatorsdk.operator.processing.event.source.EventSource;
 import io.javaoperatorsdk.operator.processing.event.source.informer.InformerEventSource;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
+
+@Workflow(dependents = {
+        @Dependent(name = "statefulset", type = StatefulsetDependentResource.class),
+        @Dependent(name = "configMap", type = ConfigMapDependentResource.class, dependsOn = "statefulset")
+})
 public class HaPostgresReconcilier implements Reconciler<HaPostgres> {
 
     public HaPostgresReconcilier() {
@@ -76,11 +82,36 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres> {
         return false;
     }
 
-    private boolean hasPodPrimaryRoleLabel(Pod pod) {
-        return pod.getMetadata().getLabels().containsKey("role") && pod.getMetadata().getLabels().get("role").equals("primary");
+    public static Map<String, HaPostgres.HaPostgresServerStatus> getPodsPostgresServerStatuses(KubernetesClient client, Set<Pod> pods, String name, int replicas) {
+        Map<String, Pod> podsMap = pods.stream().collect(Collectors.toMap(pod -> pod.getMetadata().getName(), Function.identity()));
+        return IntStream.of(replicas)
+                .boxed()
+                .map(i -> "%s-%d".formatted(name, i))
+                .collect(Collectors.toMap(Function.identity(), podName -> podsMap.containsKey(name)
+                        ? HaPostgresReconcilier.getPodPostgresServerStatus(client, podsMap.get(podName))
+                        : HaPostgres.HaPostgresServerStatus.UNKNOWN)
+                );
     }
 
-    private HaPostgres.HaPostgresServerStatus getPodPostgresServerStatus(Pod pod) {
-        return null;
+    private static HaPostgres.HaPostgresServerStatus getPodPostgresServerStatus(KubernetesClient client, Pod pod) {
+        if (pod.getStatus() == null || !"Running".equals(pod.getStatus().getPhase())) return HaPostgres.HaPostgresServerStatus.UNKNOWN;
+        try (ExecWatch execWatch = client.pods().withName(pod.getMetadata().getName()).exec("/opt/install/scripts/get-status.sh")) {
+            return HaPostgres.HaPostgresServerStatus.valueOf(new String(execWatch.getOutput().readAllBytes(), StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return HaPostgres.HaPostgresServerStatus.UNKNOWN;
+        }
+    }
+
+    private static Map<String, HaPostgres.HaPostgresServerRole> computeDesiredRolesFromServerStatuses(Map<String, HaPostgres.HaPostgresServerStatus> statuses) {
+        List<String> keys = new ArrayList<>(statuses.keySet());
+
+        Integer desiredPrimaryIndex = IntStream.of(keys.size())
+                .filter(i -> HaPostgres.HaPostgresServerStatus.PRIMARY.equals(statuses.get(keys.get(i))))
+                .findFirst()
+                .orElse(0);
+
+        return IntStream.of(keys.size())
+                .boxed()
+                .collect(Collectors.toMap(keys::get, i -> i.equals(desiredPrimaryIndex) ? HaPostgres.HaPostgresServerRole.PRIMARY : HaPostgres.HaPostgresServerRole.STANDBY));
     }
 }
