@@ -33,7 +33,7 @@ public class StatefulsetDependentResource extends CRUDKubernetesDependentResourc
                     .withNewSpec()
                         .addNewContainer()
                             .withName("ha-postgres")
-                            .withImage("ha-postgres:latest")
+                            .withImage("registry.devopsshowcase.dev/ha-postgres:latest")
                             .addNewVolumeMount()
                                 .withName("roles-config-volume")
                                 .withMountPath("/etc/ha-postgres")
@@ -45,7 +45,7 @@ public class StatefulsetDependentResource extends CRUDKubernetesDependentResourc
                                     .withName("roles-config-map")
                                 .endConfigMap()
                         .endVolume()
-                .endSpec()
+                    .endSpec()
                 .endTemplate()
             .endSpec()
         .build();

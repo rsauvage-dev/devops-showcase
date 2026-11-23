@@ -5,4 +5,7 @@ app/.gradle
 app/build
 app/data/*
 ssh/*
+ha-postgres/operator/.gradle
+ha-postgres/operator/app/build
+ha-postgres/operator/build
 

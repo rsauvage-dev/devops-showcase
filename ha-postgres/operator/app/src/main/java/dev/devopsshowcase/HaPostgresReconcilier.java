@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 
 @Workflow(
         dependents = {
+                @Dependent(type = ServiceDependentResource.class),
                 @Dependent(type = StatefulsetDependentResource.class),
                 @Dependent(type = ConfigMapDependentResource.class)
         }

@@ -12,14 +12,12 @@ dependencies {
 
 }
 
-// Apply a specific Java toolchain to ease working on different environments.
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(27)
+        languageVersion = JavaLanguageVersion.of(26)
     }
 }
 
 application {
-    // Define the main class for the application.
-    mainClass = "dev.devopsshowcase.HaPostgres"
+    mainClass = "dev.devopsshowcase.HaPostgresApplication"
 }

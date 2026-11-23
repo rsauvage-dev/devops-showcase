@@ -1,8 +1,9 @@
 #!/bin/bash
 set -Eeuo pipefail
 
-while ! [-f /etc/ha-postgres/$HOSTNAME]; do
+while ! [ -f "/etc/ha-postgres/$HOSTNAME" ]; do
   echo "Waiting 10 more seconds for /etc/ha-postgres/$HOSTNAME file to be present..."
+  sleep 10
 done
 
 ROLE=$(cat /etc/ha-postgres/$HOSTNAME)
@@ -24,7 +25,7 @@ else
           -Fp -Xs -P -R
   cp /opt/install/conf/pg_hba.conf.standby /postgres/conf/pg_hba.conf
   cp /opt/install/conf/postgresql.conf.standby /postgres/conf/postgresql.conf
-  echo "primary_slot_name = '$HOSTNAME'" >> /postgres/data/postgresql.auto.conf
+  echo "primary_slot_name = '${HOSTNAME//-/_}'" >> /postgres/data/postgresql.auto.conf
 fi
-rm /opt/pending
+rm /postgres/pending
 exec /usr/lib/postgresql/17/bin/postgres -D /postgres/data -c config_file=/postgres/conf/postgresql.conf

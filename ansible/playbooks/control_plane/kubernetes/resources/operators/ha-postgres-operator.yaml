@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ha-postgres-operator
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ha-postgres-operator
+  namespace: ha-postgres-operator
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ha-postgres-operator
+  namespace: ha-postgres-operator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ha-postgres-operator
+  template:
+    metadata:
+      labels:
+        app: ha-postgres-operator
+    spec:
+      containers:
+        - name: ha-postgres-operator
+          image: registry.devopsshowcase.dev/ha-postgres-operator:latest
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ha-postgres-operator
+rules:
+  - apiGroups:
+      - dev.devopsshowcase
+    resources:
+      - hapostgres
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - apps
+    resources:
+      - statefulsets
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - ""
+    resources:
+      - services
+      - pods
+      - configmaps
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ha-postgres-operator
+subjects:
+  - kind: ServiceAccount
+    name: ha-postgres-operator
+    namespace: ha-postgres-operator
+roleRef:
+  kind: ClusterRole
+  name: ha-postgres-operator
+  apiGroup: rbac.authorization.k8s.io

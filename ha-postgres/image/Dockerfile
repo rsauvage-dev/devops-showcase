@@ -5,11 +5,11 @@ RUN mkdir /opt/install
 COPY scripts /opt/install/scripts
 COPY conf /opt/install/conf
 COPY sql /opt/install/sql
-RUN touch /opt/pending
 RUN mkdir -p /postgres/conf
 RUN mkdir -p /postgres/data
 RUN chmod 0700 /postgres/data
-RUN chown -R postgres:postgres /opt/pending /postgres
+RUN touch /postgres/pending
+RUN chown -R postgres:postgres /postgres/pending /postgres
 RUN chmod +x /opt/install/scripts/start.sh
 USER postgres
 CMD ["/opt/install/scripts/start.sh"]

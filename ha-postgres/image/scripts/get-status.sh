@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 nc -z -w2 localhost 5432 2>/dev/null
 if [ $? -nq 0];
-  if [ -f /opt/pending ]; then
+  if [ -f /postgres/pending ]; then
     echo "PENDING"
     exit 0
   fi

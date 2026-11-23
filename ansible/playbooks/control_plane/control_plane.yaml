@@ -223,6 +223,21 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
 
+    - name: Ensure /home/admin/resources/crd exists
+      ansible.builtin.file:
+        path: /home/admin/resources/crd
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    #- name: Ensure /home/admin/resources/crd/ha-postgres.yaml exists
+    #  ansible.builtin.copy:
+    #    src: kubernetes/resources/crd/ha-postgres.yaml
+    #    dest: /home/admin/resources/crd/ha-postgres.yaml
+    #    owner: "{{ ansible_user }}"
+    #    group: "{{ ansible_user }}"
+
     - name: Ensure /home/admin/resources/infrastructure exists
       ansible.builtin.file:
         path: /home/admin/resources/infrastructure

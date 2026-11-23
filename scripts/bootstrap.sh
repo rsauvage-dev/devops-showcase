@@ -31,6 +31,10 @@ docker build -t registry.devopsshowcase.dev/app:latest $SCRIPT_DIR/../app
 docker push registry.devopsshowcase.dev/app:latest
 docker build -t registry.devopsshowcase.dev/ha-postgres:latest $SCRIPT_DIR/../ha-postgres/
 docker push registry.devopsshowcase.dev/ha-postgres:latest
+docker build -t registry.devopsshowcase.dev/ha-postgres:latest $SCRIPT_DIR/../ha-postgres/image
+docker push registry.devopsshowcase.dev/ha-postgres:latest
+docker build -t registry.devopsshowcase.dev/ha-postgres-operator:latest $SCRIPT_DIR/../ha-postgres/operator
+docker push registry.devopsshowcase.dev/ha-postgres-operator:latest
 
 sleep 45s
 

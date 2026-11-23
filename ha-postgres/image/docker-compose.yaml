@@ -1,0 +1,35 @@
+services:
+  ha-postgres-0:
+    image: ha-postgres:latest
+    build: .
+    container_name: ha-postgres-0
+    ports:
+      - 5432:5432
+    networks:
+      - pg-network
+    hostname: ha-postgres-0
+    volumes:
+      - ./volume/ha-postgres-0:/etc/ha-postgres/ha-postgres-0
+      - ./volume/ha-postgres-1:/etc/ha-postgres/ha-postgres-1
+      - ./volume/primary:/etc/ha-postgres/primary
+
+  ha-postgres-1:
+    image: ha-postgres:latest
+    build: .
+    container_name: ha-postgres-1
+    ports:
+      - 5433:5432
+    networks:
+      - pg-network
+    hostname: ha-postgres-1
+    volumes:
+      - ./volume/ha-postgres-0:/etc/ha-postgres/ha-postgres-0
+      - ./volume/ha-postgres-1:/etc/ha-postgres/ha-postgres-1
+      - ./volume/primary:/etc/ha-postgres/primary
+
+networks:
+  pg-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.18.0.0/24
