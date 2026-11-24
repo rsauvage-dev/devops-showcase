@@ -10,10 +10,7 @@ import io.javaoperatorsdk.operator.processing.dependent.kubernetes.CRUDKubernete
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.KubernetesDependent;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -23,25 +20,29 @@ public class ConfigMapDependentResource extends CRUDKubernetesDependentResource<
 
     private Map<String, HaPostgres.HaPostgresServerStatus> postgresServerStatuses;
     private Map<String, HaPostgres.HaPostgresServerRole> postgresServerDesiredRoles;
+    private Optional<String> primary;
 
     @Override
     protected ConfigMap desired(HaPostgres haPostgres, Context<HaPostgres> context) {
         String namespace = haPostgres.getMetadata().getNamespace();
+        String name = haPostgres.getMetadata().getName();
+        Integer replicas = haPostgres.getSpec().getReplicas();
 
         Set<Pod> pods = context.getSecondaryResources(Pod.class);
 
         this.postgresServerStatuses = this.getPodsPostgresServerStatuses(context.getClient(), pods, name);
-        this.postgresServerDesiredRoles = this.computeDesiredConfigMapData(this.postgresServerStatuses);
+        this.postgresServerDesiredRoles = this.computeDesiredConfigMapData(this.postgresServerStatuses, replicas);
 
         var data = this.postgresServerDesiredRoles.entrySet().stream().collect(Collectors.toMap(
                 Map.Entry::getKey,
                 e -> e.getValue().name()
         ));
 
-        data.keySet().stream()
+        this.primary = data.keySet().stream()
                 .filter(key -> this.postgresServerDesiredRoles.get(key) == HaPostgres.HaPostgresServerRole.PRIMARY)
-                .findFirst()
-                .ifPresent(key -> data.put("primary", key));
+                .findFirst();
+
+        this.primary.ifPresent(key -> data.put("primary", key));
 
         return new ConfigMapBuilder()
                 .withNewMetadata()
@@ -60,22 +61,30 @@ public class ConfigMapDependentResource extends CRUDKubernetesDependentResource<
         return postgresServerDesiredRoles;
     }
 
-    private Map<String, HaPostgres.HaPostgresServerRole> computeDesiredConfigMapData(Map<String, HaPostgres.HaPostgresServerStatus> statuses) {
+    public Optional<String> getPrimary() {
+        return primary;
+    }
+
+    private Map<String, HaPostgres.HaPostgresServerRole> computeDesiredConfigMapData(Map<String, HaPostgres.HaPostgresServerStatus> statuses, Integer replicas) {
         if (statuses.isEmpty()) return Collections.emptyMap();
         var keys = new ArrayList<>(statuses.keySet());
-        var values = new ArrayList<>(statuses.values());
-        var primaryIndex = IntStream.range(0, statuses.size())
-                .filter(i -> HaPostgres.HaPostgresServerStatus.PRIMARY == values.get(i))
+
+
+        var primaryKey = statuses.entrySet().stream()
+                .filter(e -> HaPostgres.HaPostgresServerStatus.PRIMARY == e.getValue())
+                .map(Map.Entry::getKey)
                 .findFirst()
-                .orElse(IntStream.range(0, statuses.size())
-                    .filter(i -> HaPostgres.HaPostgresServerStatus.STANDBY == values.get(i))
+                .orElse(statuses.entrySet().stream()
+                    .filter(e -> HaPostgres.HaPostgresServerStatus.PRIMARY == e.getValue())
+                    .map(Map.Entry::getKey)
                     .findFirst()
-                    .orElse(0)
+                    .orElse(keys.getFirst())
                 );
 
-        return IntStream.range(0, statuses.size())
+        return IntStream.range(0, replicas)
                 .boxed()
-                .collect(Collectors.toMap(keys::get, i -> i == primaryIndex ? HaPostgres.HaPostgresServerRole.PRIMARY : HaPostgres.HaPostgresServerRole.STANDBY));
+                .map(i -> "%s-%d".formatted(name, i))
+                .collect(Collectors.toMap(Function.identity(), key -> primaryKey.equals(key) ? HaPostgres.HaPostgresServerRole.PRIMARY : HaPostgres.HaPostgresServerRole.STANDBY));
     }
 
     private Map<String, HaPostgres.HaPostgresServerStatus> getPodsPostgresServerStatuses(KubernetesClient client, Set<Pod> pods, String name) {
