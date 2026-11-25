@@ -112,7 +112,7 @@ locals {
 }
 
 resource azurerm_network_security_group "workers" {
-  count = 1
+  count = 2
   resource_group_name = var.main_resource_group_name
   location = var.location
   name = "workers-${count.index}-nsg"
@@ -215,7 +215,7 @@ resource azurerm_network_security_group "workers" {
 }
 
 resource azurerm_network_interface_security_group_association "workers" {
-  count = 1
+  count = 2
   network_security_group_id = azurerm_network_security_group.workers[count.index].id
   network_interface_id = var.workers_network_interfaces_ids[count.index]
 }

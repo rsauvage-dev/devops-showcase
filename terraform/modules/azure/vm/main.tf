@@ -2,7 +2,7 @@ resource azurerm_linux_virtual_machine "bastion" {
   location = var.location
   name = "azure-bastion"
   resource_group_name = var.main_resource_group_name
-  size = "Standard_B2ls_v2"
+  size = "Standard_D2als_v6"
   admin_username = "admin_azure"
 
   network_interface_ids = [
@@ -49,7 +49,7 @@ resource azurerm_network_interface "bastion" {
 }
 
 resource azurerm_network_interface "workers" {
-  count = 1
+  count = 2
 
   location = var.location
   name = "azure-worker-${count.index}-ni"
@@ -63,12 +63,12 @@ resource azurerm_network_interface "workers" {
 }
 
 resource azurerm_linux_virtual_machine "workers" {
-  count = 1
+  count = 2
 
   location = var.location
   name = "azure-worker-${count.index}"
   resource_group_name = var.main_resource_group_name
-  size = "Standard_B2ls_v2"
+  size = "Standard_D2als_v6"
   admin_username = "admin_azure"
 
   network_interface_ids = [
