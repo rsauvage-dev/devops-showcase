@@ -5,11 +5,12 @@ import io.fabric8.kubernetes.api.model.ServiceBuilder;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.CRUDKubernetesDependentResource;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.KubernetesDependent;
+import io.javaoperatorsdk.operator.processing.event.ResourceID;
 
 import java.util.Map;
 
 @KubernetesDependent
-public class ServiceDependentResource extends CRUDKubernetesDependentResource<Service, HaPostgres> {
+public class ClusterIpServiceDependentResource extends CRUDKubernetesDependentResource<Service, HaPostgres> {
 
     @Override
     protected Service desired(HaPostgres primary, Context<HaPostgres> context) {
@@ -18,16 +19,24 @@ public class ServiceDependentResource extends CRUDKubernetesDependentResource<Se
 
         return new ServiceBuilder()
             .withNewMetadata()
-                .withName(name)
+                .withName(name+"-cluster-ip")
                 .withNamespace(namespace)
             .endMetadata()
             .withNewSpec()
-                .withType("ClusterIp")
+                .withType("ClusterIP")
                 .withSelector(Map.of(
                     "app", name,
                     "role", "primary"
                 ))
             .endSpec()
             .build();
+    }
+
+    @Override
+    protected ResourceID targetSecondaryResourceID(HaPostgres primary, Context<HaPostgres> context) {
+        String name = primary.getMetadata().getName();
+        String namespace = primary.getMetadata().getNamespace();
+
+        return new ResourceID(name+"-cluster-ip", namespace);
     }
 }

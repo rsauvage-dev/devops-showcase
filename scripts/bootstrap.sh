@@ -36,4 +36,4 @@ docker push registry.devopsshowcase.dev/ha-postgres-operator:latest
 
 sleep 45s
 
-curl -vk https://app.devopsshowcase.dev/api/thing
+curl -vk https://app.devopsshowcase.dev/api/stress/database-read

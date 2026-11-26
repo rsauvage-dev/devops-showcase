@@ -24,6 +24,7 @@ spec:
       labels:
         app: ha-postgres-operator
     spec:
+      serviceAccountName: ha-postgres-operator
       containers:
         - name: ha-postgres-operator
           image: registry.devopsshowcase.dev/ha-postgres-operator:latest

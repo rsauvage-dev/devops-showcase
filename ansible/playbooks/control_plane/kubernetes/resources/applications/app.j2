@@ -60,6 +60,9 @@ spec:
       containers:
         - name: app
           image: registry.devopsshowcase.dev/app:latest
+          resources:
+            requests:
+              cpu:
           env:
             - name: DATABASE_HOST
               value: database.database

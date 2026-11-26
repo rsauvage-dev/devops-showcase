@@ -9,16 +9,3 @@ public class HaPostgresApplication {
         operator.start();
     }
 }
-
-
-/*
-    TODO
-    Se renseigner sur la relation primary / standby postgres
-     
-    1) Créer statefulset
-
-
-    2) Mettre le 0 en primary
-
-
- */
