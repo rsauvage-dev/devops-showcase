@@ -30,7 +30,7 @@ public class ConfigMapDependentResource extends CRUDKubernetesDependentResource<
         Set<Pod> pods = context.getSecondaryResources(Pod.class);
 
         Map<String, HaPostgres.HaPostgresServerStatus> postgresServerStatuses = this.getPodsPostgresServerStatuses(context.getClient(), pods, name);
-        Map<String, HaPostgres.HaPostgresServerRole> postgresServerDesiredRoles = this.computeDesiredConfigMapData(postgresServerStatuses, replicas);
+        Map<String, HaPostgres.HaPostgresServerRole> postgresServerDesiredRoles = this.computeDesiredConfigMapData(postgresServerStatuses, name, replicas);
 
         var data = postgresServerDesiredRoles.entrySet().stream().collect(Collectors.toMap(
                 Map.Entry::getKey,
@@ -43,7 +43,6 @@ public class ConfigMapDependentResource extends CRUDKubernetesDependentResource<
 
         primary.ifPresent(key -> data.put("primary", key));
 
-
         return new ConfigMapBuilder()
                 .withNewMetadata()
                     .withName("roles-config-map")
@@ -53,25 +52,24 @@ public class ConfigMapDependentResource extends CRUDKubernetesDependentResource<
                 .build();
     }
 
-    private Map<String, HaPostgres.HaPostgresServerRole> computeDesiredConfigMapData(Map<String, HaPostgres.HaPostgresServerStatus> statuses, Integer replicas) {
-        if (statuses.isEmpty()) return Collections.emptyMap();
-        var keys = new ArrayList<>(statuses.keySet());
-
+    private Map<String, HaPostgres.HaPostgresServerRole> computeDesiredConfigMapData(Map<String, HaPostgres.HaPostgresServerStatus> statuses, String name, Integer replicas) {
+        var keys = IntStream.range(0, replicas)
+                .boxed()
+                .map(i -> "%s-%d".formatted(name, i))
+                .toList();
 
         var primaryKey = statuses.entrySet().stream()
                 .filter(e -> HaPostgres.HaPostgresServerStatus.PRIMARY == e.getValue())
                 .map(Map.Entry::getKey)
                 .findFirst()
                 .orElse(statuses.entrySet().stream()
-                    .filter(e -> HaPostgres.HaPostgresServerStatus.PRIMARY == e.getValue())
+                    .filter(e -> HaPostgres.HaPostgresServerStatus.STANDBY == e.getValue())
                     .map(Map.Entry::getKey)
                     .findFirst()
                     .orElse(keys.getFirst())
                 );
 
-        return IntStream.range(0, replicas)
-                .boxed()
-                .map(i -> "%s-%d".formatted(name, i))
+        return keys.stream()
                 .collect(Collectors.toMap(Function.identity(), key -> primaryKey.equals(key) ? HaPostgres.HaPostgresServerRole.PRIMARY : HaPostgres.HaPostgresServerRole.STANDBY));
     }
 

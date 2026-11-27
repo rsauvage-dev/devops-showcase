@@ -9,9 +9,7 @@ services:
       - pg-network
     hostname: ha-postgres-0
     volumes:
-      - ./volume/ha-postgres-0:/etc/ha-postgres/ha-postgres-0
-      - ./volume/ha-postgres-1:/etc/ha-postgres/ha-postgres-1
-      - ./volume/primary:/etc/ha-postgres/primary
+      - ./volume:/etc/ha-postgres
 
   ha-postgres-1:
     image: ha-postgres:latest
@@ -23,9 +21,7 @@ services:
       - pg-network
     hostname: ha-postgres-1
     volumes:
-      - ./volume/ha-postgres-0:/etc/ha-postgres/ha-postgres-0
-      - ./volume/ha-postgres-1:/etc/ha-postgres/ha-postgres-1
-      - ./volume/primary:/etc/ha-postgres/primary
+      - ./volume:/etc/ha-postgres
 
 networks:
   pg-network:

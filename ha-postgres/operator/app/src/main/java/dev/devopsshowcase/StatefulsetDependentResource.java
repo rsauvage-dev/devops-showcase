@@ -22,7 +22,7 @@ public class StatefulsetDependentResource extends CRUDKubernetesDependentResourc
             .endMetadata()
             .withNewSpec()
                 .withReplicas(replicas)
-                .withServiceName(name)
+                .withServiceName(name+"-headless")
                 .withNewSelector()
                     .addToMatchLabels("app", name)
                 .endSelector()

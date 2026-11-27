@@ -17,7 +17,7 @@ public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPost
     }
 
     public enum HaPostgresServerStatus {
-        PENDING, PRIMARY, STANDBY, DOWN
+        PENDING, STARTING, PROMOTING, UPDATING_CONNINFO, PRIMARY, STANDBY, DOWN
     }
 
     public static class HaPostgresSpec {
