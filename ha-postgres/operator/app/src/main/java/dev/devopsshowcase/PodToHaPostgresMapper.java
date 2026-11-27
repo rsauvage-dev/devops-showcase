@@ -31,6 +31,7 @@ public class PodToHaPostgresMapper implements SecondaryToPrimaryMapper<Pod> {
 
         StatefulSet statefulSet = this.client.apps()
                 .statefulSets()
+                .inNamespace(pod.getMetadata().getNamespace())
                 .withName(podStatefulSetOwner.getName())
                 .get();
         if (statefulSet == null) return Collections.emptySet();

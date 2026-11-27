@@ -1,5 +1,6 @@
 package dev.devopsshowcase;
 
+import io.fabric8.kubernetes.api.model.IntOrString;
 import io.fabric8.kubernetes.api.model.Service;
 import io.fabric8.kubernetes.api.model.ServiceBuilder;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
@@ -19,7 +20,7 @@ public class HeadlessServiceDependentResource extends CRUDKubernetesDependentRes
 
         return new ServiceBuilder()
             .withNewMetadata()
-                .withName(name+"-headless")
+                .withName(name + "-headless")
                 .withNamespace(namespace)
             .endMetadata()
             .withNewSpec()
@@ -28,6 +29,10 @@ public class HeadlessServiceDependentResource extends CRUDKubernetesDependentRes
                 .withSelector(Map.of(
                     "app", name
                 ))
+                .addNewPort()
+                    .withPort(5432)
+                    .withTargetPort(new IntOrString(5432))
+                .endPort()
             .endSpec()
             .build();
     }

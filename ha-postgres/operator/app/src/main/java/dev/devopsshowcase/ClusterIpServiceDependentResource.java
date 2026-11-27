@@ -1,5 +1,6 @@
 package dev.devopsshowcase;
 
+import io.fabric8.kubernetes.api.model.IntOrString;
 import io.fabric8.kubernetes.api.model.Service;
 import io.fabric8.kubernetes.api.model.ServiceBuilder;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
@@ -19,7 +20,7 @@ public class ClusterIpServiceDependentResource extends CRUDKubernetesDependentRe
 
         return new ServiceBuilder()
             .withNewMetadata()
-                .withName(name+"-cluster-ip")
+                .withName(name)
                 .withNamespace(namespace)
             .endMetadata()
             .withNewSpec()
@@ -28,6 +29,10 @@ public class ClusterIpServiceDependentResource extends CRUDKubernetesDependentRe
                     "app", name,
                     "role", "primary"
                 ))
+                .addNewPort()
+                    .withPort(5432)
+                    .withTargetPort(new IntOrString(5432))
+                .endPort()
             .endSpec()
             .build();
     }

@@ -37,12 +37,6 @@ public class ConfigMapDependentResource extends CRUDKubernetesDependentResource<
                 e -> e.getValue().name()
         ));
 
-        var primary = data.keySet().stream()
-                .filter(key -> postgresServerDesiredRoles.get(key) == HaPostgres.HaPostgresServerRole.PRIMARY)
-                .findFirst();
-
-        primary.ifPresent(key -> data.put("primary", key));
-
         return new ConfigMapBuilder()
                 .withNewMetadata()
                     .withName("roles-config-map")

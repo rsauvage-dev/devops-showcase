@@ -7,7 +7,7 @@ import io.javaoperatorsdk.operator.processing.dependent.kubernetes.CRUDKubernete
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.KubernetesDependent;
 
 @KubernetesDependent
-public class StatefulsetDependentResource extends CRUDKubernetesDependentResource<StatefulSet, HaPostgres> {
+public class StatefulSetDependentResource extends CRUDKubernetesDependentResource<StatefulSet, HaPostgres> {
 
     @Override
     protected StatefulSet desired(HaPostgres primary, Context<HaPostgres> context) {
@@ -22,7 +22,7 @@ public class StatefulsetDependentResource extends CRUDKubernetesDependentResourc
             .endMetadata()
             .withNewSpec()
                 .withReplicas(replicas)
-                .withServiceName(name+"-headless")
+                .withServiceName(name + "-headless")
                 .withNewSelector()
                     .addToMatchLabels("app", name)
                 .endSelector()
@@ -38,6 +38,10 @@ public class StatefulsetDependentResource extends CRUDKubernetesDependentResourc
                                 .withName("roles-config-volume")
                                 .withMountPath("/etc/ha-postgres")
                             .endVolumeMount()
+                            .addNewEnv()
+                                .withName("SERVICE")
+                                .withValue(name)
+                                .endEnv()
                         .endContainer()
                         .addNewVolume()
                             .withName("roles-config-volume")

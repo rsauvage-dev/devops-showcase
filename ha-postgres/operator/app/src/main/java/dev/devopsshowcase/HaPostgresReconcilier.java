@@ -19,7 +19,7 @@ import java.util.stream.IntStream;
 @ControllerConfiguration
 @Workflow(
         dependents = {
-                @Dependent(type = StatefulsetDependentResource.class),
+                @Dependent(type = StatefulSetDependentResource.class),
                 @Dependent(type = HeadlessServiceDependentResource.class),
                 @Dependent(type = ClusterIpServiceDependentResource.class),
                 @Dependent(type = ConfigMapDependentResource.class)
@@ -52,6 +52,11 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres> {
         var postgresServersStatuses = this.getPodsPostgresServerStatuses(context.getClient(), pods, resource.getMetadata().getName());
         var postgresDesiredRoles = this.computeDesiredConfigMapData(postgresServersStatuses, resource.getSpec().getReplicas(),resource.getMetadata().getName());
 
+        /*
+         TODO :
+            - Fix replication slot (need one per replica)
+            - Fix role=primary label adding
+         */
         for (var pod: pods) {
             var name = pod.getMetadata().getName();
             var postgresServerStatus = postgresServersStatuses.get(name);
@@ -64,13 +69,9 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres> {
                 System.out.printf("[Réconciliation #%d] : pod %s : updating conninfo", this.reconciliation, pod.getMetadata().getName());
                 this.updateStandByPrimaryConninfo(context.getClient(), pod);
             }
-
-            var primary = configMap.getData().get("primary");
-            if (primary != null) {
-                if (primary.equals(name)) pod.getMetadata().getLabels().put("role", "primary");
-                else pod.getMetadata().getLabels().remove("role");
-                context.getClient().resource(pod).update();
-            }
+            if (postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) pod.getMetadata().getLabels().put("role", "primary");
+            else pod.getMetadata().getLabels().remove("role");
+            context.getClient().resource(pod).update();
         }
         System.out.printf("[Réconciliation #%d] : end", this.reconciliation);
 
