@@ -1,5 +1,6 @@
 package dev.devopsshowcase;
 
+import io.fabric8.kubernetes.api.model.Quantity;
 import io.fabric8.kubernetes.api.model.apps.StatefulSet;
 import io.fabric8.kubernetes.api.model.apps.StatefulSetBuilder;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
@@ -38,6 +39,10 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                                 .withName("roles-config-volume")
                                 .withMountPath("/etc/ha-postgres")
                             .endVolumeMount()
+                            .addNewVolumeMount()
+                                .withName("data")
+                                .withMountPath("/postgres/data")
+                            .endVolumeMount()
                             .addNewEnv()
                                 .withName("SERVICE")
                                 .withValue(name)
@@ -51,6 +56,19 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                         .endVolume()
                     .endSpec()
                 .endTemplate()
+                // TODO : Fournir le volume claim template dans la CRD ? Serait surement plus propre
+                .addNewVolumeClaimTemplate()
+                    .withNewMetadata()
+                        .withName("data")
+                    .endMetadata()
+                    .withNewSpec()
+                        .withAccessModes("ReadWriteOncePod")
+                        .withStorageClassName("local-storage")
+                        .withNewResources()
+                            .addToRequests("storage", new Quantity("4Gi"))
+                        .endResources()
+                    .endSpec()
+                .endVolumeClaimTemplate()
             .endSpec()
         .build();
     }

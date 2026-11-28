@@ -89,7 +89,7 @@ AWS, Azure, GCP
 - MaJ app Spring pour lecture des données en base
 - Installation de metrics server
   - Patché pour utiliser --kubelet-insecure-tls
-
+- Initialisation, débogage et finalisation d'un opérateur "HaPostgres". Rudimentaire mais fonctionne !
   
 ### Ansible
 
@@ -157,6 +157,14 @@ AWS, Azure, GCP
   - 1 seul pod pour l'instant mais évolutif, et il a un stockage qui rend le stateful nécessaire
   - Cluster IP : permet à la gateway de se baser sur l'IP stable du service plutôt que sur un enregistrement DNS, à priori plus stable
 - Storage : plusieurs classes de gestion de storage
+  - vocabulaire :
+    - storage class : façon de créer un PV
+    - Persistent Volume, PV : un volume montable par un pod
+    - Persistent Volume Claim, PVC : indique le besoin d'un PV répondant aux critères
+    - Provisioner : créée des PV
+      - dynamic (provisionne pour répondre aux PVC) ou static (provisionne le PV en conf)
+    - volumeClaimTemplate dans statefulset : crée 1 PVC par pod
+  - Pour nous : classe "local-path" par rancher : crée des dossiers dans un dossier racine donné, un dossier enfant par PV
   - classe local storage : crée un PersistentVolume (au moment ou c'est nécessaire avec WaitForFirstConsumer) sur un noeud disponible (correspondant au node affinity)
     - Attention ! il ne crée pas le storage par noeud elligible. Il en crée un, point barre
   - local persistent static volume provisionner : automatise la création des PV selon les règles dans sa déclaration
@@ -192,7 +200,11 @@ AWS, Azure, GCP
     - gère les labels comme cité au dessus
   - le faire avec un controller maison : trop compliqué, trop poussé pour ce projet
   - Ne pas utiliser les possibilités K8S ? dommage, nécessite d'impliquer HAProxy ou similaire, et un etcd en plus. Doublonne K8s
-- Conclusion : Va pour patroni
+- Conclusion : opérateur maison finalement, avec josdk
+  - operateur : combinaison CRD (Nouvelle ressource perso) + controller, sous forme d'un deployment
+  - ici : implémenté avec josdk
+    - le controller réconcilie en permanence état observé vers état désiré
+    - 
 
 ### Workflow
 
