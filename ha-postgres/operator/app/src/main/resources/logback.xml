@@ -1,0 +1,14 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <root level="OFF">
+    </root>
+
+    <logger name="dev.devopsshowcase" level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </logger>
+</configuration>

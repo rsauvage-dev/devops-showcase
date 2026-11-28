@@ -246,7 +246,7 @@
         group: "{{ ansible_user }}"
         mode: '0755'
 
-    - name: Ensure /home/admin/resources/operators/ha-postgres.yaml exists
+    - name: Ensure /home/admin/resources/operators/ha-postgres-operator.yaml exists
       ansible.builtin.copy:
         src: kubernetes/resources/operators/ha-postgres-operator.yaml
         dest: /home/admin/resources/operators/ha-postgres-operator.yaml

@@ -7,9 +7,9 @@ COPY conf /opt/install/conf
 COPY sql /opt/install/sql
 RUN mkdir -p /postgres/conf
 RUN mkdir -p /postgres/data
-RUN chmod 0700 /postgres/data
+RUN chmod -R 0700 /postgres
 RUN touch /postgres/pending
-RUN chown -R postgres:postgres /postgres/pending /postgres
+RUN chown -R postgres:postgres /postgres
 RUN chmod +x /opt/install/scripts/*
 USER postgres
 CMD ["/opt/install/scripts/start.sh"]

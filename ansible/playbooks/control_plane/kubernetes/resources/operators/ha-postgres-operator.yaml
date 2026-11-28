@@ -63,6 +63,7 @@ rules:
     resources:
       - services
       - pods
+      - pods/exec
       - configmaps
     verbs:
       - get

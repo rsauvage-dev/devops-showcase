@@ -35,7 +35,6 @@ else
           -D /postgres/data \
           -Fp -Xs -P -R
   cp /opt/install/conf/postgresql.conf.standby /postgres/conf/postgresql.conf
-  echo "primary_slot_name = '${HOSTNAME//-/_}'" >> /postgres/data/postgresql.auto.conf
 fi
 bash /opt/install/scripts/check-started.sh&
 exec /usr/lib/postgresql/17/bin/postgres -D /postgres/data -c config_file=/postgres/conf/postgresql.conf

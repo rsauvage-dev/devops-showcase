@@ -5,5 +5,5 @@ listen_addresses = '*'
 port = 5432
 
 wal_level = replica
-max_wal_senders = 5
-max_replication_slots = 10
+max_wal_senders = 10
+max_replication_slots = 20

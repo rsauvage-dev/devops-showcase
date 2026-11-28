@@ -10,15 +10,16 @@ import io.javaoperatorsdk.operator.processing.event.source.informer.InformerEven
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 @ControllerConfiguration
 public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<HaPostgres> {
@@ -53,6 +54,7 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
 
     @Override
     public UpdateControl<HaPostgres> reconcile(HaPostgres resource, Context<HaPostgres> context) throws Exception {
+        logger.info("--- Reconciling ---");
         var name = resource.getMetadata().getName();
         var namespace = resource.getMetadata().getNamespace();
 
@@ -62,10 +64,10 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
                 .list()
                 .getItems();
 
-        logger.info("Pods : " + pods.size());
+        logger.info("Got " + pods.size() + "pods.");
 
         var postgresServersStatuses = this.getPodsPostgresServerStatuses(context.getClient(), pods, resource.getMetadata().getName());
-        var postgresDesiredRoles = this.computeDesiredConfigMapData(postgresServersStatuses, resource.getSpec().getReplicas(),resource.getMetadata().getName());
+        var postgresDesiredRoles = this.computeDesiredConfigMapData(postgresServersStatuses);
 
         this.statefulSetDependentResource.reconcile(resource, context);
         this.primaryServiceDependentResource.reconcile(resource, context);
@@ -75,20 +77,30 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
             var podName = pod.getMetadata().getName();
             var postgresServerStatus = postgresServersStatuses.get(podName);
             var postgresDesiredRole = postgresDesiredRoles.get(podName);
-            logger.info("Pod "+ podName +" : DesiredRole : " + postgresDesiredRole);
+            logger.info("Pod "+ podName +" -- Status : " + postgresServerStatus +", DesiredRole : " + postgresDesiredRole);
 
-            if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.STANDBY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) {
-                this.promoteStandBy(context.getClient(), pod);
+            if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.PRIMARY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.STANDBY) {
+                logger.info("Pod " + podName + ": fencing.");
+                context.getClient().pods()
+                        .inNamespace(pod.getMetadata().getNamespace())
+                        .withName(pod.getMetadata().getName())
+                        .delete();
+            } else {
+                if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.STANDBY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) {
+                    logger.info("Pod " + podName + ": promoting.");
+                    this.promoteStandBy(context.getClient(), pod);
+                }
+
+                if (postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) pod.getMetadata().getLabels().put("role", "primary");
+                else pod.getMetadata().getLabels().remove("role");
+
+                context.getClient().pods().inNamespace(namespace).withName(podName).patch(pod);
             }
-
-            if (postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) pod.getMetadata().getLabels().put("role", "primary");
-            else pod.getMetadata().getLabels().remove("role");
-
-            context.getClient().pods().inNamespace(namespace).withName(podName).patch(pod);
         }
+        logger.info("--- Done reconciling ---");
         return UpdateControl
                 .<HaPostgres>noUpdate()
-                .rescheduleAfter(Duration.ofSeconds(10));
+                .rescheduleAfter(Duration.ofSeconds(15));
     }
 
     @Override
@@ -100,47 +112,62 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
     }
 
     private void promoteStandBy(KubernetesClient client, Pod pod) {
-        client.pods().withName(pod.getMetadata().getName()).exec("/opt/install/scripts/promote-standby.sh");
+        try (ExecWatch execWatch = client.pods()
+                .inNamespace(pod.getMetadata().getNamespace())
+                .withName(pod.getMetadata().getName())
+                .writingOutput(OutputStream.nullOutputStream())
+                .exec("/opt/install/scripts/promote-standby.sh")
+        ) {
+            execWatch.exitCode()
+                    .orTimeout(5, TimeUnit.SECONDS)
+                    .join();
+        } catch (Exception e) {
+            logger.error(e.getMessage(), e);
+        }
     }
 
     private Map<String, HaPostgres.HaPostgresServerStatus> getPodsPostgresServerStatuses(KubernetesClient client, List<Pod> pods, String name) {
-        Map<String, Pod> podsMap = pods.stream().collect(Collectors.toMap(pod -> pod.getMetadata().getName(), Function.identity()));
-        return IntStream.range(0, pods.size())
-                .boxed()
-                .map(i -> "%s-%d".formatted(name, i))
-                .collect(Collectors.toMap(Function.identity(), podName -> podsMap.containsKey(name)
-                        ? this.getPodPostgresServerStatus(client, podsMap.get(podName))
-                        : HaPostgres.HaPostgresServerStatus.PENDING)
-                );
+        return pods.stream().collect(Collectors.toMap(pod -> pod.getMetadata().getName(), pod -> this.getPodPostgresServerStatus(client, pod)));
     }
 
     private HaPostgres.HaPostgresServerStatus getPodPostgresServerStatus(KubernetesClient client, Pod pod) {
-        if (pod.getStatus() == null || !"Running".equals(pod.getStatus().getPhase())) return HaPostgres.HaPostgresServerStatus.PENDING;
-        try (ExecWatch execWatch = client.pods().withName(pod.getMetadata().getName()).exec("/opt/install/scripts/get-status.sh")) {
-            return HaPostgres.HaPostgresServerStatus.valueOf(new String(execWatch.getOutput().readAllBytes(), StandardCharsets.UTF_8));
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        try (ExecWatch execWatch = client.pods()
+                .inNamespace(pod.getMetadata().getNamespace())
+                .withName(pod.getMetadata().getName())
+                .writingOutput(outputStream)
+                .exec("/opt/install/scripts/get-status.sh")
+        ) {
+            execWatch.exitCode()
+                    .orTimeout(5, TimeUnit.SECONDS)
+                    .join();
+            var status = outputStream.toString(StandardCharsets.UTF_8).trim();
+            logger.info("Pod " + pod.getMetadata().getName() + ": Got status : " + status);
+            return HaPostgres.HaPostgresServerStatus.valueOf(status);
         } catch (Exception e) {
+            logger.error(e.getMessage(), e);
+            logger.info("Pod " + pod.getMetadata().getName() + ": Could not get status, DOWN it is.");
             return HaPostgres.HaPostgresServerStatus.DOWN;
         }
     }
 
-    private Map<String, HaPostgres.HaPostgresServerRole> computeDesiredConfigMapData(Map<String, HaPostgres.HaPostgresServerStatus> statuses, Integer replicas, String name) {
+    private Map<String, HaPostgres.HaPostgresServerRole> computeDesiredConfigMapData(Map<String, HaPostgres.HaPostgresServerStatus> statuses) {
         if (statuses.isEmpty()) return Collections.emptyMap();
-        var keys = new ArrayList<>(statuses.keySet());
+        var keys = statuses.keySet().stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
 
-        var primaryKey = statuses.entrySet().stream()
-                .filter(e -> HaPostgres.HaPostgresServerStatus.PRIMARY == e.getValue())
-                .map(Map.Entry::getKey)
+        var primaryKey = keys.stream()
+                .filter(k -> HaPostgres.HaPostgresServerStatus.PRIMARY == statuses.get(k))
                 .findFirst()
-                .orElse(statuses.entrySet().stream()
-                        .filter(e -> HaPostgres.HaPostgresServerStatus.STANDBY == e.getValue())
-                        .map(Map.Entry::getKey)
+                .orElse(keys.stream()
+                        .filter(k -> HaPostgres.HaPostgresServerStatus.STANDBY == statuses.get(k))
                         .findFirst()
                         .orElse(keys.getFirst())
                 );
 
-        return IntStream.range(0, replicas)
-                .boxed()
-                .map(i -> "%s-%d".formatted(name, i))
-                .collect(Collectors.toMap(Function.identity(), key -> primaryKey.equals(key) ? HaPostgres.HaPostgresServerRole.PRIMARY : HaPostgres.HaPostgresServerRole.STANDBY));
+        return keys.stream()
+                .collect(Collectors.toMap(
+                        Function.identity(),
+                        key -> primaryKey.equals(key) ? HaPostgres.HaPostgresServerRole.PRIMARY : HaPostgres.HaPostgresServerRole.STANDBY
+                ));
     }
 }
