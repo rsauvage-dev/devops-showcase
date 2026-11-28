@@ -5,10 +5,6 @@ if [ -f /postgres/promoting ]; then
   echo "PROMOTING"
   exit 0
 fi
-if [ -f /postgres/updating-conninfo ]; then
-  echo "UPDATING_CONNINFO"
-  exit 0
-fi
 if [ -f /postgres/pending ]; then
   echo "PENDING"
   exit 0

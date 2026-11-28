@@ -11,7 +11,7 @@ import io.javaoperatorsdk.operator.processing.event.ResourceID;
 import java.util.Map;
 
 @KubernetesDependent
-public class ClusterIpServiceDependentResource extends CRUDKubernetesDependentResource<Service, HaPostgres> {
+public class PrimaryServiceDependentResource extends CRUDKubernetesDependentResource<Service, HaPostgres> {
 
     @Override
     protected Service desired(HaPostgres primary, Context<HaPostgres> context) {
@@ -35,13 +35,5 @@ public class ClusterIpServiceDependentResource extends CRUDKubernetesDependentRe
                 .endPort()
             .endSpec()
             .build();
-    }
-
-    @Override
-    protected ResourceID targetSecondaryResourceID(HaPostgres primary, Context<HaPostgres> context) {
-        String name = primary.getMetadata().getName();
-        String namespace = primary.getMetadata().getNamespace();
-
-        return new ResourceID(name+"-cluster-ip", namespace);
     }
 }
