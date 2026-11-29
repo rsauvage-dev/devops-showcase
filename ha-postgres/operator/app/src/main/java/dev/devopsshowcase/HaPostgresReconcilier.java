@@ -98,6 +98,11 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
             }
         }
         logger.info("--- Done reconciling ---");
+        /*
+            TODO :
+              - Implémenter status, avec la structure conventionnelle "Condition", notamment
+              - UpdateControl.patchStatus
+         */
         return UpdateControl
                 .<HaPostgres>noUpdate()
                 .rescheduleAfter(Duration.ofSeconds(15));

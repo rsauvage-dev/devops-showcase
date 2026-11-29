@@ -3,10 +3,13 @@ kind: Namespace
 metadata:
   name: ha-postgres-test
 ---
-apiVersion: dev.devopsshowcase/v1
+apiVersion: devopsshowcase.dev/v1
 kind: HaPostgres
 metadata:
   name: ha-postgres-test
   namespace: ha-postgres-test
 spec:
   replicas: 3
+  volumeClaimTemplateResources:
+    requests:
+      storage: 4Gi

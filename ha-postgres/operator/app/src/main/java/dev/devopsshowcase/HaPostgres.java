@@ -4,12 +4,16 @@
 package dev.devopsshowcase;
 
 import io.fabric8.kubernetes.api.model.Namespaced;
+import io.fabric8.kubernetes.api.model.PersistentVolumeClaimTemplate;
+import io.fabric8.kubernetes.api.model.VolumeResourceRequirements;
 import io.fabric8.kubernetes.client.CustomResource;
 import io.fabric8.kubernetes.model.annotation.Group;
 import io.fabric8.kubernetes.model.annotation.Version;
 
+import java.util.List;
+
 @Version("v1")
-@Group("dev.devopsshowcase")
+@Group("devopsshowcase.dev")
 public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPostgres.HaPostgresStatus> implements Namespaced {
 
     public enum HaPostgresServerRole {
@@ -22,13 +26,14 @@ public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPost
 
     public static class HaPostgresSpec {
         private Integer replicas;
+        private VolumeResourceRequirements volumeClaimTemplateResources;
 
         public Integer getReplicas() {
             return replicas;
         }
 
-        public void setReplicas(Integer replicas) {
-            this.replicas = replicas;
+        public VolumeResourceRequirements getVolumeClaimTemplateResources() {
+            return volumeClaimTemplateResources;
         }
     }
 

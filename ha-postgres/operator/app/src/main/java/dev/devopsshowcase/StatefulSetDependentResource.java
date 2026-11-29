@@ -1,11 +1,15 @@
 package dev.devopsshowcase;
 
 import io.fabric8.kubernetes.api.model.Quantity;
+import io.fabric8.kubernetes.api.model.VolumeResourceRequirements;
 import io.fabric8.kubernetes.api.model.apps.StatefulSet;
 import io.fabric8.kubernetes.api.model.apps.StatefulSetBuilder;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.CRUDKubernetesDependentResource;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.KubernetesDependent;
+
+import java.util.Collections;
+import java.util.Map;
 
 @KubernetesDependent
 public class StatefulSetDependentResource extends CRUDKubernetesDependentResource<StatefulSet, HaPostgres> {
@@ -15,6 +19,9 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
         String name = primary.getMetadata().getName();
         String namespace = primary.getMetadata().getNamespace();
         Integer replicas = primary.getSpec().getReplicas();
+        VolumeResourceRequirements volumeClaimTemplateResources = primary.getSpec().getVolumeClaimTemplateResources() != null
+                ? primary.getSpec().getVolumeClaimTemplateResources()
+                : new VolumeResourceRequirements(Collections.emptyMap(), Map.of("storage", new Quantity("4Gi")));
 
         return new StatefulSetBuilder()
             .withNewMetadata()
@@ -46,7 +53,7 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                             .addNewEnv()
                                 .withName("SERVICE")
                                 .withValue(name)
-                                .endEnv()
+                            .endEnv()
                         .endContainer()
                         .addNewVolume()
                             .withName("roles-config-volume")
@@ -56,7 +63,6 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                         .endVolume()
                     .endSpec()
                 .endTemplate()
-                // TODO : Fournir le volume claim template dans la CRD ? Serait surement plus propre
                 .addNewVolumeClaimTemplate()
                     .withNewMetadata()
                         .withName("data")
@@ -64,9 +70,7 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                     .withNewSpec()
                         .withAccessModes("ReadWriteOncePod")
                         .withStorageClassName("local-storage")
-                        .withNewResources()
-                            .addToRequests("storage", new Quantity("4Gi"))
-                        .endResources()
+                        .withResources(volumeClaimTemplateResources)
                     .endSpec()
                 .endVolumeClaimTemplate()
             .endSpec()
