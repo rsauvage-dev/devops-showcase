@@ -3,6 +3,7 @@
  */
 package dev.devopsshowcase;
 
+import io.fabric8.kubernetes.api.model.Condition;
 import io.fabric8.kubernetes.api.model.Namespaced;
 import io.fabric8.kubernetes.api.model.PersistentVolumeClaimTemplate;
 import io.fabric8.kubernetes.api.model.VolumeResourceRequirements;
@@ -38,6 +39,10 @@ public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPost
     }
 
     public static class HaPostgresStatus {
+        private List<Condition> conditions;
 
+        public void setConditions(List<Condition> conditions) {
+            this.conditions = conditions;
+        }
     }
 }

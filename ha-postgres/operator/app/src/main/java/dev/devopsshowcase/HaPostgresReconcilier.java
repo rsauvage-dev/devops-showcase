@@ -1,5 +1,7 @@
 package dev.devopsshowcase;
 
+import io.fabric8.kubernetes.api.model.Condition;
+import io.fabric8.kubernetes.api.model.ConditionBuilder;
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.dsl.ExecWatch;
@@ -57,6 +59,7 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
         logger.info("--- Reconciling ---");
         var name = resource.getMetadata().getName();
         var namespace = resource.getMetadata().getNamespace();
+        var replicas = resource.getSpec().getReplicas();
 
         List<Pod> pods = context.getClient().pods()
                 .inNamespace(namespace)
@@ -73,39 +76,58 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
         this.primaryServiceDependentResource.reconcile(resource, context);
         this.configMapDependentResource.reconcile(resource, context, postgresDesiredRoles);
 
+        int readyPodsCount = 0;
         for (var pod: pods) {
             var podName = pod.getMetadata().getName();
             var postgresServerStatus = postgresServersStatuses.get(podName);
             var postgresDesiredRole = postgresDesiredRoles.get(podName);
-            logger.info("Pod "+ podName +" -- Status : " + postgresServerStatus +", DesiredRole : " + postgresDesiredRole);
+
+            if (postgresServerStatus.toString().equals(postgresDesiredRole.toString())) readyPodsCount++;
 
             if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.PRIMARY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.STANDBY) {
-                logger.info("Pod " + podName + ": fencing.");
-                context.getClient().pods()
-                        .inNamespace(pod.getMetadata().getNamespace())
-                        .withName(pod.getMetadata().getName())
-                        .delete();
-            } else {
-                if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.STANDBY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) {
-                    logger.info("Pod " + podName + ": promoting.");
-                    this.promoteStandBy(context.getClient(), pod);
+                    logger.info("Pod " + podName + ": fencing.");
+                    context.getClient().pods()
+                            .inNamespace(pod.getMetadata().getNamespace())
+                            .withName(pod.getMetadata().getName())
+                            .delete();
+                } else {
+                    if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.STANDBY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) {
+                        logger.info("Pod " + podName + ": promoting.");
+                        this.promoteStandBy(context.getClient(), pod);
+                    }
+
+                    if (postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) pod.getMetadata().getLabels().put("role", "primary");
+                    else pod.getMetadata().getLabels().remove("role");
+
+                    context.getClient().pods().inNamespace(namespace).withName(podName).patch(pod);
                 }
-
-                if (postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) pod.getMetadata().getLabels().put("role", "primary");
-                else pod.getMetadata().getLabels().remove("role");
-
-                context.getClient().pods().inNamespace(namespace).withName(podName).patch(pod);
-            }
+            logger.info("Pod "+ podName +" -- Status : " + postgresServerStatus +", DesiredRole : " + postgresDesiredRole);
         }
+
+        HaPostgres.HaPostgresStatus status = resource.getStatus();
+        Condition ready = this.computeReadyCondition(replicas, readyPodsCount);
+        status.setConditions(List.of(ready));
         logger.info("--- Done reconciling ---");
-        /*
-            TODO :
-              - Implémenter status, avec la structure conventionnelle "Condition", notamment
-              - UpdateControl.patchStatus
-         */
         return UpdateControl
-                .<HaPostgres>noUpdate()
+                .patchStatus(resource)
                 .rescheduleAfter(Duration.ofSeconds(15));
+    }
+
+    private Condition computeReadyCondition(int replicas, int readyPodsCount) {
+        ConditionBuilder ready = new ConditionBuilder()
+                .withType("Ready");
+        if (readyPodsCount < replicas) {
+            ready = ready
+                .withStatus("False")
+                .withReason("InsufficientReplicas");
+        } else {
+            ready = ready
+                .withStatus("True")
+                .withReason("AllReplicasReady");
+        }
+        return ready
+                .withMessage("%d out of %d pods ready".formatted(readyPodsCount, replicas))
+                .build();
     }
 
     @Override

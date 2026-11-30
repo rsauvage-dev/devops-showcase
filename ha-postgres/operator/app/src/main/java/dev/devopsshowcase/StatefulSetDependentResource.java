@@ -69,7 +69,11 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                     .endMetadata()
                     .withNewSpec()
                         .withAccessModes("ReadWriteOncePod")
-                        .withStorageClassName("local-storage")
+                        /*
+                         TODO : Adapter le yaml de rancher io pour qu'il crée des volumes adaptés (permissions, racine) à HaPostgres
+                           - https://raw.githubusercontent.com/rancher/local-path-provisioner/master/deploy/local-path-storage.yaml
+                         */
+                        .withStorageClassName("ha-postgres-local-path")
                         .withResources(volumeClaimTemplateResources)
                     .endSpec()
                 .endVolumeClaimTemplate()

@@ -197,7 +197,7 @@
     - name: Install kubernetes gateway CRDs
       become: false
       ansible.builtin.command:
-        cmd: kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/latest/standard-install.yaml
+        cmd: kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
       when: kubernetes_gateway_crds.rc != 0
 
     - name: Check kubernetes rancher local storage provisioner

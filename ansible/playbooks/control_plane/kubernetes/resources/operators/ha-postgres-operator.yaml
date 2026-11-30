@@ -35,7 +35,7 @@ metadata:
   name: ha-postgres-operator
 rules:
   - apiGroups:
-      - dev.devopsshowcase
+      - devopsshowcase.dev
     resources:
       - hapostgres
     verbs:
