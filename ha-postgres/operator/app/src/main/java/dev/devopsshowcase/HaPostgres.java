@@ -5,7 +5,6 @@ package dev.devopsshowcase;
 
 import io.fabric8.kubernetes.api.model.Condition;
 import io.fabric8.kubernetes.api.model.Namespaced;
-import io.fabric8.kubernetes.api.model.PersistentVolumeClaimTemplate;
 import io.fabric8.kubernetes.api.model.VolumeResourceRequirements;
 import io.fabric8.kubernetes.client.CustomResource;
 import io.fabric8.kubernetes.model.annotation.Group;
@@ -27,14 +26,26 @@ public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPost
 
     public static class HaPostgresSpec {
         private Integer replicas;
-        private VolumeResourceRequirements volumeClaimTemplateResources;
-
+        private HaPostgresSpecVolumeClaimTemplate volumeClaimTemplate;
         public Integer getReplicas() {
             return replicas;
         }
 
-        public VolumeResourceRequirements getVolumeClaimTemplateResources() {
-            return volumeClaimTemplateResources;
+        public HaPostgresSpecVolumeClaimTemplate getVolumeClaimTemplate() {
+            return volumeClaimTemplate;
+        }
+
+        public static class HaPostgresSpecVolumeClaimTemplate {
+            private VolumeResourceRequirements resources;
+            private String storageClassName;
+
+            public VolumeResourceRequirements getResources() {
+                return resources;
+            }
+
+            public String getStorageClassName() {
+                return storageClassName;
+            }
         }
     }
 

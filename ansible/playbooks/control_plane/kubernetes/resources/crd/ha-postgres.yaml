@@ -19,24 +19,33 @@ spec:
             properties:
               replicas:
                 type: "integer"
-              volumeClaimTemplateResources:
+              volumeClaimTemplate:
                 properties:
-                  limits:
-                    additionalProperties:
-                      anyOf:
-                      - type: "integer"
-                      - type: "string"
-                      x-kubernetes-int-or-string: true
+                  resources:
+                    properties:
+                      limits:
+                        additionalProperties:
+                          anyOf:
+                          - type: "integer"
+                          - type: "string"
+                          x-kubernetes-int-or-string: true
+                        type: "object"
+                      requests:
+                        additionalProperties:
+                          anyOf:
+                          - type: "integer"
+                          - type: "string"
+                          x-kubernetes-int-or-string: true
+                        type: "object"
                     type: "object"
-                  requests:
-                    additionalProperties:
-                      anyOf:
-                      - type: "integer"
-                      - type: "string"
-                      x-kubernetes-int-or-string: true
-                    type: "object"
+                  storageClassName:
+                    type: "string"
                 type: "object"
+                required:
+                  - storageClassName
             type: "object"
+            required:
+              - volumeClaimTemplate
           status:
             type: "object"
         type: "object"

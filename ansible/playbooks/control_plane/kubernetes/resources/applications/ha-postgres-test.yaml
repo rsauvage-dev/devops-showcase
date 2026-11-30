@@ -13,3 +13,4 @@ spec:
   volumeClaimTemplateResources:
     requests:
       storage: 4Gi
+  storageClassName: ha-postgres-local-path

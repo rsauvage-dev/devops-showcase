@@ -1,4 +1,6 @@
 FROM debian:trixie
+RUN groupadd --system --gid 1000 postgres
+RUN useradd --system --uid 1000 --gid postgres --home-dir /var/lib/postgresql --no-create-home --shell /bin/bash postgres
 RUN apt-get update
 RUN apt-get install -y postgresql postgresql-client netcat-openbsd
 RUN mkdir /opt/install

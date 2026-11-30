@@ -18,9 +18,10 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
     protected StatefulSet desired(HaPostgres primary, Context<HaPostgres> context) {
         String name = primary.getMetadata().getName();
         String namespace = primary.getMetadata().getNamespace();
-        Integer replicas = primary.getSpec().getReplicas();
-        VolumeResourceRequirements volumeClaimTemplateResources = primary.getSpec().getVolumeClaimTemplateResources() != null
-                ? primary.getSpec().getVolumeClaimTemplateResources()
+        Integer replicas = primary.getSpec().getReplicas() != null ? primary.getSpec().getReplicas() : 3;
+        HaPostgres.HaPostgresSpec.HaPostgresSpecVolumeClaimTemplate volumeClaimTemplate = primary.getSpec().getVolumeClaimTemplate();
+        VolumeResourceRequirements volumeClaimTemplateResources = volumeClaimTemplate.getResources() != null
+                ? volumeClaimTemplate.getResources()
                 : new VolumeResourceRequirements(Collections.emptyMap(), Map.of("storage", new Quantity("4Gi")));
 
         return new StatefulSetBuilder()
@@ -69,11 +70,7 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                     .endMetadata()
                     .withNewSpec()
                         .withAccessModes("ReadWriteOncePod")
-                        /*
-                         TODO : Adapter le yaml de rancher io pour qu'il crée des volumes adaptés (permissions, racine) à HaPostgres
-                           - https://raw.githubusercontent.com/rancher/local-path-provisioner/master/deploy/local-path-storage.yaml
-                         */
-                        .withStorageClassName("ha-postgres-local-path")
+                        .withStorageClassName(volumeClaimTemplate.getStorageClassName())
                         .withResources(volumeClaimTemplateResources)
                     .endSpec()
                 .endVolumeClaimTemplate()
