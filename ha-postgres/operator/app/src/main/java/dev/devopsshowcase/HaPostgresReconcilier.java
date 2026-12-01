@@ -85,25 +85,28 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
             if (postgresServerStatus.toString().equals(postgresDesiredRole.toString())) readyPodsCount++;
 
             if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.PRIMARY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.STANDBY) {
-                    logger.info("Pod " + podName + ": fencing.");
-                    context.getClient().pods()
-                            .inNamespace(pod.getMetadata().getNamespace())
-                            .withName(pod.getMetadata().getName())
-                            .delete();
-                } else {
-                    if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.STANDBY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) {
-                        logger.info("Pod " + podName + ": promoting.");
-                        this.promoteStandBy(context.getClient(), pod);
-                    }
-
-                    if (postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) pod.getMetadata().getLabels().put("role", "primary");
-                    else pod.getMetadata().getLabels().remove("role");
-
-                    context.getClient().pods().inNamespace(namespace).withName(podName).patch(pod);
+                logger.info("Pod " + podName + ": fencing.");
+                context.getClient().pods()
+                        .inNamespace(pod.getMetadata().getNamespace())
+                        .withName(pod.getMetadata().getName())
+                        .delete();
+            } else {
+                if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.STANDBY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) {
+                    logger.info("Pod " + podName + ": promoting.");
+                    this.promoteStandBy(context.getClient(), pod);
                 }
+
+                if (postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) pod.getMetadata().getLabels().put("role", "primary");
+                else pod.getMetadata().getLabels().remove("role");
+
+                context.getClient().pods().inNamespace(namespace).withName(podName).patch(pod);
+            }
             logger.info("Pod "+ podName +" -- Status : " + postgresServerStatus +", DesiredRole : " + postgresDesiredRole);
         }
 
+        if (resource.getStatus() == null) {
+            resource.setStatus(new HaPostgres.HaPostgresStatus());
+        }
         HaPostgres.HaPostgresStatus status = resource.getStatus();
         Condition ready = this.computeReadyCondition(replicas, readyPodsCount);
         status.setConditions(List.of(ready));

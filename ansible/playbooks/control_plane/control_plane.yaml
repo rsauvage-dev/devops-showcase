@@ -74,6 +74,20 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
 
+    - name: Check kubernetes gateway CRDs
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl get crd gateways.gateway.networking.k8s.io
+      register: kubernetes_gateway_crds
+      changed_when: false
+      failed_when: false
+
+    - name: Install kubernetes gateway CRDs
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
+      when: kubernetes_gateway_crds.rc != 0
+
     - name: Check cilium cli
       ansible.builtin.stat:
         path: /usr/local/bin/cilium
@@ -186,33 +200,19 @@
       register: gateway_certificate_command
       changed_when: false
 
-    - name: Check kubernetes gateway CRDs
-      become: false
-      ansible.builtin.command:
-        cmd: kubectl get crd gateways.gateway.networking.k8s.io
-      register: kubernetes_gateway_crds
-      changed_when: false
-      failed_when: false
-
-    - name: Install kubernetes gateway CRDs
-      become: false
-      ansible.builtin.command:
-        cmd: kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
-      when: kubernetes_gateway_crds.rc != 0
-
-    - name: Check kubernetes rancher local storage provisioner
-      become: false
-      ansible.builtin.command:
-        cmd: kubectl get storageclass local-path
-      register: rancher_local_storage_provisioner
-      changed_when: false
-      failed_when: false
-
-    - name: Install kubernetes rancher local storage provisioner
-      become: false
-      ansible.builtin.command:
-        cmd: kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/master/deploy/local-path-storage.yaml
-      when: rancher_local_storage_provisioner.rc != 0
+    #- name: Check kubernetes rancher local storage provisioner
+    #  become: false
+    #  ansible.builtin.command:
+    #    cmd: kubectl get storageclass local-path
+    #  register: rancher_local_storage_provisioner
+    #  changed_when: false
+    #  failed_when: false
+  #
+  #- name: Install kubernetes rancher local storage provisioner
+    #  become: false
+    #  ansible.builtin.command:
+    #    cmd: kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/master/deploy/local-path-storage.yaml
+  #  when: rancher_local_storage_provisioner.rc != 0
 
     - name: Ensure /home/admin/resources/sig exists
       ansible.builtin.file:

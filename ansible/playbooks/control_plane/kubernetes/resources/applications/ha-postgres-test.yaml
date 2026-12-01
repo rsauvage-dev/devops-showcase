@@ -10,7 +10,8 @@ metadata:
   namespace: ha-postgres-test
 spec:
   replicas: 3
-  volumeClaimTemplateResources:
-    requests:
-      storage: 4Gi
-  storageClassName: ha-postgres-local-path
+  volumeClaimTemplate:
+    resources:
+      requests:
+        storage: 4Gi
+    storageClassName: ha-postgres-local-path

@@ -128,11 +128,11 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      app:  ha-postgres-local-path-provisioner
+      app: ha-postgres-local-path-provisioner
   template:
     metadata:
       labels:
-        app:  ha-postgres-local-path-provisioner
+        app: ha-postgres-local-path-provisioner
     spec:
       serviceAccountName: local-path-provisioner-service-account
       containers:
@@ -147,6 +147,8 @@ spec:
             - /etc/config/config.json
             - --provisioner-name
             - rancher.io/ha-postgres-local-path
+            - --configmap-name
+            - ha-postgres-local-path-config
           ports:
             - name: health
               containerPort: 8080
@@ -215,7 +217,7 @@ data:
   setup: |-
     #!/bin/sh
     set -eu
-    mkdir -m 0777 -p "$VOL_DIR" && chown 1000:1000 "$VOL_DIR"
+    mkdir -m 0700 -p "$VOL_DIR" && chown 1000:1000 "$VOL_DIR"
   teardown: |-
     #!/bin/sh
     set -eu

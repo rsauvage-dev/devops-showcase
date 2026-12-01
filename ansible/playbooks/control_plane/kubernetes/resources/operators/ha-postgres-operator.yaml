@@ -38,6 +38,7 @@ rules:
       - devopsshowcase.dev
     resources:
       - hapostgres
+      - hapostgres/status
     verbs:
       - get
       - list
