@@ -15,6 +15,10 @@ if [ $ROLE == "PRIMARY" ]; then
   /usr/lib/postgresql/17/bin/initdb -D /postgres/data
   /usr/lib/postgresql/17/bin/pg_ctl -D /postgres/data -w start
   /usr/lib/postgresql/17/bin/psql -v ON_ERROR_STOP=1 -d postgres -f /opt/install/sql/primary.sql
+  if [[ -f "/opt/init.sql" ]]; then
+      echo "Found /opt/init.sql script, running it."
+      /usr/lib/postgresql/17/bin/psql -v ON_ERROR_STOP=1 -d postgres -f /opt/init.sql
+  fi
   /usr/lib/postgresql/17/bin/pg_ctl -D /postgres/data -m fast -w stop
   cp /opt/install/conf/postgresql.conf.primary /postgres/conf/postgresql.conf
 else

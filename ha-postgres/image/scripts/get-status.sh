@@ -15,7 +15,7 @@ if [ -f /postgres/starting ]; then
 fi
 nc -z -w2 localhost 5432 2>/dev/null
 if [ $? -eq 0 ]; then
-  echo $(PGPASSWORD=password psql -U user -d db -t -A -c "SELECT CASE WHEN pg_is_in_recovery() THEN 'STANDBY' ELSE 'PRIMARY' END")
+  echo $(psql -U postgres -d db -t -A -c "SELECT CASE WHEN pg_is_in_recovery() THEN 'STANDBY' ELSE 'PRIMARY' END")
   exit 0
 fi
 echo "DOWN"

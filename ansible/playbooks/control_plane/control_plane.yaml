@@ -200,20 +200,6 @@
       register: gateway_certificate_command
       changed_when: false
 
-    #- name: Check kubernetes rancher local storage provisioner
-    #  become: false
-    #  ansible.builtin.command:
-    #    cmd: kubectl get storageclass local-path
-    #  register: rancher_local_storage_provisioner
-    #  changed_when: false
-    #  failed_when: false
-  #
-  #- name: Install kubernetes rancher local storage provisioner
-    #  become: false
-    #  ansible.builtin.command:
-    #    cmd: kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/master/deploy/local-path-storage.yaml
-  #  when: rancher_local_storage_provisioner.rc != 0
-
     - name: Ensure /home/admin/resources/sig exists
       ansible.builtin.file:
         path: /home/admin/resources/sig
@@ -237,6 +223,11 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
 
+    - name: Apply kubernetes SIG resources
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl apply -f /home/admin/resources/sig -R
+
     - name: Ensure /home/admin/resources/crd exists
       ansible.builtin.file:
         path: /home/admin/resources/crd
@@ -251,6 +242,11 @@
         dest: /home/admin/resources/crd/ha-postgres.yaml
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
+
+    - name: Apply kubernetes CRD resources
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl apply -f /home/admin/resources/crd -R
 
     - name: Ensure /home/admin/resources/operators exists
       ansible.builtin.file:
@@ -267,17 +263,14 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
 
+    - name: Apply kubernetes operator resources
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl apply -f /home/admin/resources/operators -R
+
     - name: Ensure /home/admin/resources/infrastructure exists
       ansible.builtin.file:
         path: /home/admin/resources/infrastructure
-        state: directory
-        owner: "{{ ansible_user }}"
-        group: "{{ ansible_user }}"
-        mode: '0755'
-
-    - name: Ensure /home/admin/resources/applications exists
-      ansible.builtin.file:
-        path: /home/admin/resources/applications
         state: directory
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
@@ -300,21 +293,25 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
 
+    - name: Apply kubernetes infrastructure resources
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl apply -f /home/admin/resources/infrastructure -R
+
+    - name: Ensure /home/admin/resources/applications exists
+      ansible.builtin.file:
+        path: /home/admin/resources/applications
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
     - name: Ensure /home/admin/resources/applications/registry.yaml exists
       ansible.builtin.copy:
         src: kubernetes/resources/applications/registry.yaml
         dest: /home/admin/resources/applications/registry.yaml
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
-
-    - name: Ensure /home/admin/resources/applications/app.j2 exists
-      ansible.builtin.template:
-        src: kubernetes/resources/applications/app.j2
-        dest: /home/admin/resources/applications/app.yaml
-        owner: "{{ ansible_user }}"
-        group: "{{ ansible_user }}"
-      vars:
-        postgres_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-password length=16') }}"
 
     - name: Ensure /home/admin/resources/applications/database.j2 exists
       ansible.builtin.template:
@@ -325,7 +322,16 @@
       vars:
         postgres_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-password length=16') }}"
 
-    - name: Apply kubernetes resources
+    - name: Ensure /home/admin/resources/applications/app.j2 exists
+      ansible.builtin.template:
+        src: kubernetes/resources/applications/app.j2
+        dest: /home/admin/resources/applications/app.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+      vars:
+        postgres_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-password length=16') }}"
+
+    - name: Apply kubernetes application resources
       become: false
       ansible.builtin.command:
-        cmd: kubectl apply -f /home/admin/resources -R
+        cmd: kubectl apply -f /home/admin/resources/applications -R

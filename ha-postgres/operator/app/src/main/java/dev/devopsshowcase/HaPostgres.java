@@ -3,9 +3,7 @@
  */
 package dev.devopsshowcase;
 
-import io.fabric8.kubernetes.api.model.Condition;
-import io.fabric8.kubernetes.api.model.Namespaced;
-import io.fabric8.kubernetes.api.model.VolumeResourceRequirements;
+import io.fabric8.kubernetes.api.model.*;
 import io.fabric8.kubernetes.client.CustomResource;
 import io.fabric8.kubernetes.model.annotation.Group;
 import io.fabric8.kubernetes.model.annotation.Version;
@@ -27,12 +25,23 @@ public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPost
     public static class HaPostgresSpec {
         private Integer replicas;
         private HaPostgresSpecVolumeClaimTemplate volumeClaimTemplate;
+        private List<VolumeMount> volumeMounts;
+        private List<Volume> volumes;
+
         public Integer getReplicas() {
             return replicas;
         }
 
         public HaPostgresSpecVolumeClaimTemplate getVolumeClaimTemplate() {
             return volumeClaimTemplate;
+        }
+
+        public List<Volume> getVolumes() {
+            return volumes;
+        }
+
+        public List<VolumeMount> getVolumeMounts() {
+            return volumeMounts;
         }
 
         public static class HaPostgresSpecVolumeClaimTemplate {

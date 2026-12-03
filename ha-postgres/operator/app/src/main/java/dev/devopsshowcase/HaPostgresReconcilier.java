@@ -56,64 +56,69 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
 
     @Override
     public UpdateControl<HaPostgres> reconcile(HaPostgres resource, Context<HaPostgres> context) throws Exception {
-        logger.info("--- Reconciling ---");
-        var name = resource.getMetadata().getName();
-        var namespace = resource.getMetadata().getNamespace();
-        var replicas = resource.getSpec().getReplicas();
+        try {
+            logger.info("--- Reconciling ---");
+            var name = resource.getMetadata().getName();
+            var namespace = resource.getMetadata().getNamespace();
+            var replicas = resource.getSpec().getReplicas();
 
-        List<Pod> pods = context.getClient().pods()
-                .inNamespace(namespace)
-                .withLabel("app", name)
-                .list()
-                .getItems();
+            List<Pod> pods = context.getClient().pods()
+                    .inNamespace(namespace)
+                    .withLabel("app", name)
+                    .list()
+                    .getItems();
 
-        logger.info("Got " + pods.size() + "pods.");
+            logger.info("Got " + pods.size() + "pods.");
 
-        var postgresServersStatuses = this.getPodsPostgresServerStatuses(context.getClient(), pods, resource.getMetadata().getName());
-        var postgresDesiredRoles = this.computeDesiredConfigMapData(postgresServersStatuses);
+            var postgresServersStatuses = this.getPodsPostgresServerStatuses(context.getClient(), pods, resource.getMetadata().getName());
+            var postgresDesiredRoles = this.computeDesiredConfigMapData(postgresServersStatuses);
 
-        this.statefulSetDependentResource.reconcile(resource, context);
-        this.primaryServiceDependentResource.reconcile(resource, context);
-        this.configMapDependentResource.reconcile(resource, context, postgresDesiredRoles);
+            this.statefulSetDependentResource.reconcile(resource, context);
+            this.primaryServiceDependentResource.reconcile(resource, context);
+            this.configMapDependentResource.reconcile(resource, context, postgresDesiredRoles);
 
-        int readyPodsCount = 0;
-        for (var pod: pods) {
-            var podName = pod.getMetadata().getName();
-            var postgresServerStatus = postgresServersStatuses.get(podName);
-            var postgresDesiredRole = postgresDesiredRoles.get(podName);
+            int readyPodsCount = 0;
+            for (var pod: pods) {
+                var podName = pod.getMetadata().getName();
+                var postgresServerStatus = postgresServersStatuses.get(podName);
+                var postgresDesiredRole = postgresDesiredRoles.get(podName);
 
-            if (postgresServerStatus.toString().equals(postgresDesiredRole.toString())) readyPodsCount++;
+                if (postgresServerStatus.toString().equals(postgresDesiredRole.toString())) readyPodsCount++;
 
-            if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.PRIMARY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.STANDBY) {
-                logger.info("Pod " + podName + ": fencing.");
-                context.getClient().pods()
-                        .inNamespace(pod.getMetadata().getNamespace())
-                        .withName(pod.getMetadata().getName())
-                        .delete();
-            } else {
-                if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.STANDBY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) {
-                    logger.info("Pod " + podName + ": promoting.");
-                    this.promoteStandBy(context.getClient(), pod);
+                if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.PRIMARY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.STANDBY) {
+                    logger.info("Pod " + podName + ": fencing.");
+                    context.getClient().pods()
+                            .inNamespace(pod.getMetadata().getNamespace())
+                            .withName(pod.getMetadata().getName())
+                            .delete();
+                } else {
+                    if (postgresServerStatus == HaPostgres.HaPostgresServerStatus.STANDBY && postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) {
+                        logger.info("Pod " + podName + ": promoting.");
+                        this.promoteStandBy(context.getClient(), pod);
+                    }
+
+                    if (postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) pod.getMetadata().getLabels().put("role", "primary");
+                    else pod.getMetadata().getLabels().remove("role");
+
+                    context.getClient().pods().inNamespace(namespace).withName(podName).patch(pod);
                 }
-
-                if (postgresDesiredRole == HaPostgres.HaPostgresServerRole.PRIMARY) pod.getMetadata().getLabels().put("role", "primary");
-                else pod.getMetadata().getLabels().remove("role");
-
-                context.getClient().pods().inNamespace(namespace).withName(podName).patch(pod);
+                logger.info("Pod "+ podName +" -- Status : " + postgresServerStatus +", DesiredRole : " + postgresDesiredRole);
             }
-            logger.info("Pod "+ podName +" -- Status : " + postgresServerStatus +", DesiredRole : " + postgresDesiredRole);
-        }
 
-        if (resource.getStatus() == null) {
-            resource.setStatus(new HaPostgres.HaPostgresStatus());
+            if (resource.getStatus() == null) {
+                resource.setStatus(new HaPostgres.HaPostgresStatus());
+            }
+            HaPostgres.HaPostgresStatus status = resource.getStatus();
+            Condition ready = this.computeReadyCondition(replicas, readyPodsCount);
+            status.setConditions(List.of(ready));
+            logger.info("--- Done reconciling ---");
+            return UpdateControl
+                    .patchStatus(resource)
+                    .rescheduleAfter(Duration.ofSeconds(15));
+        } catch (Exception e) {
+            logger.error(e.getMessage(), e);
+            throw e;
         }
-        HaPostgres.HaPostgresStatus status = resource.getStatus();
-        Condition ready = this.computeReadyCondition(replicas, readyPodsCount);
-        status.setConditions(List.of(ready));
-        logger.info("--- Done reconciling ---");
-        return UpdateControl
-                .patchStatus(resource)
-                .rescheduleAfter(Duration.ofSeconds(15));
     }
 
     private Condition computeReadyCondition(int replicas, int readyPodsCount) {

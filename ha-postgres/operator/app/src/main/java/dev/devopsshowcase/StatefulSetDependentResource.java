@@ -1,14 +1,15 @@
 package dev.devopsshowcase;
 
-import io.fabric8.kubernetes.api.model.Quantity;
-import io.fabric8.kubernetes.api.model.VolumeResourceRequirements;
+import io.fabric8.kubernetes.api.model.*;
 import io.fabric8.kubernetes.api.model.apps.StatefulSet;
 import io.fabric8.kubernetes.api.model.apps.StatefulSetBuilder;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.CRUDKubernetesDependentResource;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.KubernetesDependent;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 @KubernetesDependent
@@ -19,6 +20,25 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
         String name = primary.getMetadata().getName();
         String namespace = primary.getMetadata().getNamespace();
         Integer replicas = primary.getSpec().getReplicas() != null ? primary.getSpec().getReplicas() : 3;
+
+        List<Volume> volumes = primary.getSpec().getVolumes() != null ? primary.getSpec().getVolumes() : Collections.emptyList();
+        Volume dataVolume = new Volume();
+        dataVolume.setName("roles-config-volume");
+        ConfigMapVolumeSource dataConfigMap = new ConfigMapVolumeSource();
+        dataConfigMap.setName("roles-config-map");
+        dataVolume.setConfigMap(dataConfigMap);
+        volumes.add(dataVolume);
+
+        List<VolumeMount> volumeMounts = primary.getSpec().getVolumeMounts() != null ? primary.getSpec().getVolumeMounts() : Collections.emptyList();
+        VolumeMount rolesConfigVolumeMount = new VolumeMount();
+        rolesConfigVolumeMount.setName("roles-config-volume");
+        rolesConfigVolumeMount.setMountPath("/etc/ha-postgres");
+        volumeMounts.add(rolesConfigVolumeMount);
+        VolumeMount dataVolumeMount = new VolumeMount();
+        dataVolumeMount.setName("data");
+        dataVolumeMount.setMountPath("/postgres/data");
+        volumeMounts.add(dataVolumeMount);
+
         HaPostgres.HaPostgresSpec.HaPostgresSpecVolumeClaimTemplate volumeClaimTemplate = primary.getSpec().getVolumeClaimTemplate();
         VolumeResourceRequirements volumeClaimTemplateResources = volumeClaimTemplate.getResources() != null
                 ? volumeClaimTemplate.getResources()
@@ -43,25 +63,13 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                         .addNewContainer()
                             .withName("ha-postgres")
                             .withImage("registry.devopsshowcase.dev/ha-postgres:latest")
-                            .addNewVolumeMount()
-                                .withName("roles-config-volume")
-                                .withMountPath("/etc/ha-postgres")
-                            .endVolumeMount()
-                            .addNewVolumeMount()
-                                .withName("data")
-                                .withMountPath("/postgres/data")
-                            .endVolumeMount()
+                            .withVolumeMounts(volumeMounts)
                             .addNewEnv()
                                 .withName("SERVICE")
                                 .withValue(name)
                             .endEnv()
                         .endContainer()
-                        .addNewVolume()
-                            .withName("roles-config-volume")
-                                .withNewConfigMap()
-                                    .withName("roles-config-map")
-                                .endConfigMap()
-                        .endVolume()
+                        .withVolumes(volumes)
                     .endSpec()
                 .endTemplate()
                 .addNewVolumeClaimTemplate()

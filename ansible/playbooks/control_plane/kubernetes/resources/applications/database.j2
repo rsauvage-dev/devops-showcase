@@ -19,41 +19,29 @@ spec:
         - name: database
           port: 5432
 ---
-apiVersion: v1
-kind: Service
+apiVersion: devopsshowcase.dev/v1
+kind: HaPostgres
 metadata:
   name: database
   namespace: database
 spec:
-  type: ClusterIP
-  selector:
-    app: database
-  ports:
-    - protocol: TCP
-      port: 5432
-      targetPort: 5432
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: db-password
-  namespace: database
-type: Opaque
-stringData:
-  password: {{ postgres_password }}
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: database
-  namespace: database
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: local-storage
-  resources:
-    requests:
-      storage: 8Gi
+  replicas: 3
+  volumeClaimTemplate:
+    resources:
+      requests:
+        storage: 4Gi
+    storageClassName: ha-postgres-local-path
+  volumes:
+    - name: init
+      configMap:
+        name: database
+        items:
+          - key: "init.sql"
+            path: "init.sql"
+  volumeMounts:
+    - name: init
+      mountPath: "/opt"
+      readOnly: true
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -62,6 +50,11 @@ metadata:
   namespace: database
 data:
   init.sql: |
+    CREATE USER "user" WITH PASSWORD '{{ postgres_password }}';
+    CREATE DATABASE db WITH OWNER "user";
+
+    USE db;
+
     CREATE TABLE thing(
         id uuid PRIMARY KEY,
         name TEXT NOT NULL
@@ -70,49 +63,101 @@ data:
     INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 1');
     INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 2');
     INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 3');
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: database
-  namespace: database
-spec:
-  # serviceName: database TODO : décommenter si le service devient headless
-  replicas: 1
-  selector:
-    matchLabels:
-      app: database
-  template:
-    metadata:
-      labels:
-        app: database
-    spec:
-      containers:
-        - name: database
-          image: postgres:18.7
-          volumeMounts:
-            - name: data
-              mountPath: /var/lib/postgres
-            - name: init
-              mountPath: "/docker-entrypoint-initdb.d"
-              readOnly: true
-          env:
-            - name: POSTGRES_USER
-              value: user
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: db-password
-                  key: password
-            - name: POSTGRES_DB
-              value: db
-      volumes:
-        - name: data
-          persistentVolumeClaim:
-            claimName: database
-        - name: init
-          configMap:
-            name: database
-            items:
-              - key: "init.sql"
-                path: "init.sql"
+#---
+#apiVersion: v1
+#kind: Secret
+#metadata:
+#  name: db-password
+#  namespace: database
+#type: Opaque
+#stringData:
+#  password: {{ postgres_password }}
+#---
+#apiVersion: v1
+#kind: Service
+#metadata:
+#  name: database
+#  namespace: database
+#spec:
+#  type: ClusterIP
+#  selector:
+#    app: database
+#  ports:
+#    - protocol: TCP
+#      port: 5432
+#      targetPort: 5432
+#---
+#apiVersion: v1
+#kind: PersistentVolumeClaim
+#metadata:
+#  name: database
+#  namespace: database
+#spec:
+#  accessModes:
+#    - ReadWriteOnce
+#  storageClassName: local-storage
+#  resources:
+#    requests:
+#      storage: 8Gi
+#---
+#apiVersion: v1
+#kind: ConfigMap
+#metadata:
+#  name: database
+#  namespace: database
+#data:
+#  init.sql: |
+#    CREATE TABLE thing(
+#        id uuid PRIMARY KEY,
+#        name TEXT NOT NULL
+#    );
+#
+#    INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 1');
+#    INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 2');
+#    INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 3');
+#---
+#apiVersion: apps/v1
+#kind: StatefulSet
+#metadata:
+#  name: database
+#  namespace: database
+#spec:
+#  # serviceName: database TODO : décommenter si le service devient headless
+#  replicas: 1
+#  selector:
+#    matchLabels:
+#      app: database
+#  template:
+#    metadata:
+#      labels:
+#        app: database
+#    spec:
+#      containers:
+#        - name: database
+#          image: postgres:18.7
+#          volumeMounts:
+#            - name: data
+#              mountPath: /var/lib/postgres
+#            - name: init
+#              mountPath: "/docker-entrypoint-initdb.d"
+#              readOnly: true
+#          env:
+#            - name: POSTGRES_USER
+#              value: user
+#            - name: POSTGRES_PASSWORD
+#              valueFrom:
+#                secretKeyRef:
+#                  name: db-password
+#                  key: password
+#            - name: POSTGRES_DB
+#              value: db
+#      volumes:
+#        - name: data
+#          persistentVolumeClaim:
+#            claimName: database
+#        - name: init
+#          configMap:
+#            name: database
+#            items:
+#              - key: "init.sql"
+#                path: "init.sql"
