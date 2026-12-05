@@ -40,7 +40,8 @@ spec:
             path: "init.sql"
   volumeMounts:
     - name: init
-      mountPath: "/opt"
+      mountPath: "/opt/init.sql"
+      subPath: "init.sql"
       readOnly: true
 ---
 apiVersion: v1
@@ -53,7 +54,7 @@ data:
     CREATE USER "user" WITH PASSWORD '{{ postgres_password }}';
     CREATE DATABASE db WITH OWNER "user";
 
-    USE db;
+    \connect db user;
 
     CREATE TABLE thing(
         id uuid PRIMARY KEY,
@@ -63,6 +64,29 @@ data:
     INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 1');
     INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 2');
     INSERT INTO thing(id, name) VALUES (gen_random_uuid(), 'Thing 3');
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database-allow-backend
+  namespace: database
+spec:
+  podSelector:
+    matchLabels:
+      app: database
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: app
+        podSelector:
+          matchLabels:
+            app: app
+      ports:
+        - protocol: TCP
+          port: 5432
 #---
 #apiVersion: v1
 #kind: Secret

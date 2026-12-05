@@ -9,7 +9,7 @@ HOME_PUBLIC_IP="2.13.134.243"
 # gcloud auth application-default login
 
 #terraform -chdir=$SCRIPT_DIR/../terraform destroy -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
-terraform -chdir=$SCRIPT_DIR/../terraform apply -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
+#terraform -chdir=$SCRIPT_DIR/../terraform apply -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
 
 rm -rf ssh/*
 terraform -chdir=$SCRIPT_DIR/../terraform output -raw private_key > "$SCRIPT_DIR/../ssh/id_rsa"
@@ -37,3 +37,5 @@ docker push registry.devopsshowcase.dev/ha-postgres-operator:latest
 sleep 45s
 
 curl -vk https://app.devopsshowcase.dev/api/stress/database-read
+
+# while true; do curl -k https://app.devopsshowcase.dev/api/stress/database-read > /dev/null 2>&1; done

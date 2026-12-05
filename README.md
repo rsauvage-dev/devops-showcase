@@ -184,7 +184,32 @@ AWS, Azure, GCP
   - Deployment, pas CRD
   - A installer pour pouvoir utiliser kubectl top et l'autoscaling
   - sur un cluster "de test", nécessite de passer l'arg --kubelet-insecure-tls au container dans le template
-
+- Horizontal Pod Autoscaler (HPA)
+  - Nécessite metrics servers
+  - Utilise les resources "requests" des déploiements et statefulsets, dans le cas le plus classique
+  - existent aussi d'autres types de métriques, notamment Pod (métrique aggrégée par Pod), Object (un autre objet K8S, genre requêtes sur un Gateway, ou external - KEDA avec github)
+    - Donc KEDA se base bien sur HPA
+  - Calcule la moyenne de consommation, la divise par l'objectif (> 1 si > à l'objectif), multiplie par le nombre de pods, arrondi au supérieur : ça donne le nombre voulu de pods
+    - Avec tolérance de 10% par défaut (50% cible -> considère fenetre 45-55%) 
+    - Par défaut : 5min de stabilisation avant de diminuer le nombre de réplicas à la fin d'un burst
+    - Tous les reglages s'ajustent (temps de stabilisation, temps avant ajustement à la hausse, le lissage des recommandations...)
+    - le HPA préempte le scaling manuel
+    - TODO : Utiliser VPA en mode off pour obtenir recommendations de conso
+      - Utile (indispensable ?) pour paramétrer HPA ensuite, à tester
+  - calcul de base par exemple pour CPU : nombre de pods x ()
+- Roles
+  - Role, ClusterRole, RoleBinding, ClusterRoleBinding
+    - Role : Décrit permissions concernant ressources dans un namespace au nom indiqué (namespacées)
+    - ClusterRole : Décrit permissions concernant tous types de ressources, sans préciser de namespace
+    - RoleBinding : Attribue un role ou un clusterRole à un sujet, dans un namespace donné. Applique les permission vers les ressources du role binding
+      - Le sujet peut etre dans n'importe quel namespace, ou clusterscope
+      - si c'est un role, alors namespace du roleBinding doit etre égal au namespace du role
+      - Si c'est un cluster role, applique les permissions aux ressources du namespace du roleBinding
+    - ClusterRoleBinding : Attribue un clusterRole (seulement) à un sujet. Jamais namespacé, global
+- NetworkPolicies : Règles additives qui visent des pods, en Ingress ou Egress
+  - A partir du moment ou une règle s'applique pour des pods et une direction, tout est fermé pour ces pods et direction sauf ce qui est spécifié dans la ou les règles
+  - Règle : depuis quel pods et quels namespace (via selectors), en mode ET ou OU, ce qui est autorisé
+  - Autoriser l'ingress d'un pod n'autorise pas automatiquement l'egress du pod opposé s'il est lui même la cible de policies
 ### Postgresql HA
 - Systeme choisi : Log-Shipping, steaming replication:
   - Le primary envoie en permanance les logs vers les standby, en TCP
@@ -200,11 +225,11 @@ AWS, Azure, GCP
     - gère les labels comme cité au dessus
   - le faire avec un controller maison : trop compliqué, trop poussé pour ce projet
   - Ne pas utiliser les possibilités K8S ? dommage, nécessite d'impliquer HAProxy ou similaire, et un etcd en plus. Doublonne K8s
-- Conclusion : opérateur maison finalement, avec josdk
+- Conclusion : opérateur maison finalement, avec josdk, patroni était mal documenté
   - operateur : combinaison CRD (Nouvelle ressource perso) + controller, sous forme d'un deployment
   - ici : implémenté avec josdk
     - le controller réconcilie en permanence état observé vers état désiré
-    - 
+- kubectl wait --for=condition=Ready semble super pratique !
 
 ### Workflow
 
@@ -233,5 +258,10 @@ AWS, Azure, GCP
   - Détecter qui est le bottleneck (web ou BDD), et scaler le deployment ou le statefulset, en fonction
   - Monitorer pour déclencher le scaling / prouver qu'il était nécessaire, prouver qu'il est efficace
 
-## En cours
+## TODO :
+  - Configurer installation ansible de VPA, tester obtention de recommandations de ressources
+  - Installer et tester KEDA HTTP Add-on
+    - Scaler basé sur requêtes http, qui peut scale à zéro
+    - Pour scaler des jobs, HPA ne convient pas, utiliser KEDA ScaledJob
+  - Tester les éléments de sécurité container / pod
 
