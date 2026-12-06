@@ -27,6 +27,7 @@ public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPost
         private HaPostgresSpecVolumeClaimTemplate volumeClaimTemplate;
         private List<VolumeMount> volumeMounts;
         private List<Volume> volumes;
+        private String metricsExporterPassword;
 
         public Integer getReplicas() {
             return replicas;
@@ -44,6 +45,10 @@ public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPost
             return volumeMounts;
         }
 
+        public String getMetricsExporterPassword() {
+            return metricsExporterPassword;
+        }
+
         public static class HaPostgresSpecVolumeClaimTemplate {
             private VolumeResourceRequirements resources;
             private String storageClassName;
@@ -59,10 +64,32 @@ public class HaPostgres extends CustomResource<HaPostgres.HaPostgresSpec, HaPost
     }
 
     public static class HaPostgresStatus {
+        private Integer replicas;
+        private String selector;
         private List<Condition> conditions;
+
+        public Integer getReplicas() {
+            return replicas;
+        }
+
+        public void setReplicas(Integer replicas) {
+            this.replicas = replicas;
+        }
+
+        public List<Condition> getConditions() {
+            return conditions;
+        }
 
         public void setConditions(List<Condition> conditions) {
             this.conditions = conditions;
+        }
+
+        public String getSelector() {
+            return selector;
+        }
+
+        public void setSelector(String selector) {
+            this.selector = selector;
         }
     }
 }

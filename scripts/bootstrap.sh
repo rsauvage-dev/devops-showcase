@@ -9,7 +9,7 @@ HOME_PUBLIC_IP="2.13.134.243"
 # gcloud auth application-default login
 
 #terraform -chdir=$SCRIPT_DIR/../terraform destroy -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
-#terraform -chdir=$SCRIPT_DIR/../terraform apply -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
+terraform -chdir=$SCRIPT_DIR/../terraform apply -var "home_ip=$HOME_PUBLIC_IP" -auto-approve
 
 rm -rf ssh/*
 terraform -chdir=$SCRIPT_DIR/../terraform output -raw private_key > "$SCRIPT_DIR/../ssh/id_rsa"

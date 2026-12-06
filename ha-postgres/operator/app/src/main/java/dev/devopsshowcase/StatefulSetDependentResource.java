@@ -7,7 +7,6 @@ import io.javaoperatorsdk.operator.api.reconciler.Context;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.CRUDKubernetesDependentResource;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.KubernetesDependent;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +43,8 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                 ? volumeClaimTemplate.getResources()
                 : new VolumeResourceRequirements(Collections.emptyMap(), Map.of("storage", new Quantity("4Gi")));
 
+        String metricsExporterPassword = primary.getSpec().getMetricsExporterPassword();
+
         return new StatefulSetBuilder()
             .withNewMetadata()
                 .withName(name)
@@ -67,6 +68,27 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                             .addNewEnv()
                                 .withName("SERVICE")
                                 .withValue(name)
+                            .endEnv()
+                        .endContainer()
+                        .addNewContainer()
+                            .withName("metrics-exporter")
+                            .withImage("quay.io/prometheuscommunity/postgres-exporter:latest")
+                            .addNewPort()
+                                .withName("metrics")
+                                .withContainerPort(9187)
+                                .withProtocol("TCP")
+                            .endPort()
+                            .addNewEnv()
+                                .withName("DATA_SOURCE_URI")
+                                .withValue("127.0.0.1:5432/postgres?sslmode=disable")
+                            .endEnv()
+                            .addNewEnv()
+                                .withName("DATA_SOURCE_USER")
+                                .withValue("metrics-exporter")
+                            .endEnv()
+                            .addNewEnv()
+                                .withName("DATA_SOURCE_PASS")
+                                .withValue(metricsExporterPassword)
                             .endEnv()
                         .endContainer()
                         .withVolumes(volumes)

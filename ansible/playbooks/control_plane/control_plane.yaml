@@ -26,6 +26,7 @@
     - name: Ensure kubernetes packages present
       ansible.builtin.apt:
         name:
+          - git
           - clang
           - llvm
           - kubelet
@@ -87,6 +88,42 @@
       ansible.builtin.command:
         cmd: kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
       when: kubernetes_gateway_crds.rc != 0
+
+    - name: Check KEDA CRDs
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl get crd scaledobjects.keda.sh
+      register: keda_crds
+      changed_when: false
+      failed_when: false
+
+    - name: Install KEDA
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl apply --server-side -f https://github.com/kedacore/keda/releases/download/v2.21.0/keda-2.21.0.yaml
+      when: keda_crds.rc != 0
+
+    - name: Check vertical autoscaler CRDs
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl get crd verticalpodautoscalers.autoscaling.k8s.io
+      register: kubernetes_vertical_autoscaler_crds
+      changed_when: false
+      failed_when: false
+
+    - name: Ensure autoscaler git repository is present
+      become: false
+      ansible.builtin.git:
+        repo: https://github.com/kubernetes/autoscaler.git
+        dest: /home/admin/autoscaler
+      when: kubernetes_vertical_autoscaler_crds.rc != 0
+
+    - name: Install vertical auto scaler
+      become: false
+      ansible.builtin.command:
+        cmd: bash ./hack/vpa-up.sh
+        chdir: /home/admin/autoscaler/vertical-pod-autoscaler
+      when: kubernetes_vertical_autoscaler_crds.rc != 0
 
     - name: Check cilium cli
       ansible.builtin.stat:
@@ -313,23 +350,31 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
 
-    - name: Ensure /home/admin/resources/applications/database.j2 exists
+    - name: Ensure /home/admin/resources/applications/database.yaml exists
       ansible.builtin.template:
         src: kubernetes/resources/applications/database.j2
         dest: /home/admin/resources/applications/database.yaml
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
       vars:
-        postgres_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-password length=16') }}"
+        metrics_exporter_postgres_user_password: "{{ lookup('ansible.builtin.password', '/tmp/metrics-exporter-postgres-user-password length=16') }}"
+        postgres_user_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-user-password length=16') }}"
 
-    - name: Ensure /home/admin/resources/applications/app.j2 exists
+    - name: Ensure /home/admin/resources/applications/app.yaml exists
       ansible.builtin.template:
         src: kubernetes/resources/applications/app.j2
         dest: /home/admin/resources/applications/app.yaml
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
       vars:
-        postgres_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-password length=16') }}"
+        postgres_user_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-user-password length=16') }}"
+
+    - name: Ensure /home/admin/resources/applications/monitoring.yaml exists
+      ansible.builtin.copy:
+        src: kubernetes/resources/applications/monitoring.yaml
+        dest: /home/admin/resources/applications/monitoring.yaml
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
 
     - name: Apply kubernetes application resources
       become: false

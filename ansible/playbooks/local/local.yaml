@@ -20,3 +20,8 @@
       ansible.builtin.lineinfile:
         path: /etc/hosts
         line: "127.0.0.1       app.devopsshowcase.dev"
+
+    - name: Ensure /etc/hosts line for metrics.devopsshowcase.dev present
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "127.0.0.1       metrics.devopsshowcase.dev"

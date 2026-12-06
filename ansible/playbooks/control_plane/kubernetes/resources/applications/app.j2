@@ -40,7 +40,7 @@ metadata:
   namespace: app
 type: Opaque
 stringData:
-  password: {{ postgres_password }}
+  password: {{ postgres_user_password }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -65,7 +65,7 @@ spec:
               cpu: 20m
               memory: 1024Mi
             limits:
-              cpu: 30m
+              cpu: 1
               memory: 1024Mi
           env:
             - name: DATABASE_HOST
@@ -113,3 +113,16 @@ spec:
         target:
           type: Utilization
           averageUtilization: 50
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: app
+  namespace: app
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: app
+  updatePolicy:
+    updateMode: "Off"

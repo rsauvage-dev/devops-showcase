@@ -111,6 +111,8 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
             HaPostgres.HaPostgresStatus status = resource.getStatus();
             Condition ready = this.computeReadyCondition(replicas, readyPodsCount);
             status.setConditions(List.of(ready));
+            status.setReplicas(replicas);
+            status.setSelector("app=%s".formatted(name));
             logger.info("--- Done reconciling ---");
             return UpdateControl
                     .patchStatus(resource)

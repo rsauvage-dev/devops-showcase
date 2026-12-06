@@ -210,6 +210,18 @@ AWS, Azure, GCP
   - A partir du moment ou une règle s'applique pour des pods et une direction, tout est fermé pour ces pods et direction sauf ce qui est spécifié dans la ou les règles
   - Règle : depuis quel pods et quels namespace (via selectors), en mode ET ou OU, ce qui est autorisé
   - Autoriser l'ingress d'un pod n'autorise pas automatiquement l'egress du pod opposé s'il est lui même la cible de policies
+- Monitoring
+  - Installation de prometheus pour scraper :
+    - Métriques kubernetes avec kube-state-metrics, permettra notamment de faire du scaling sur les requêtes tcp simultanées sur un service donné
+    - Métriques des noeuds : node-exporter, pour avoir des métriques sur les nodes eux-mêmes
+      - ATTENTION, a mentionner : les permissions sont TRES larges sur le deployment node-exporter. Décision à prendre finement en production. Restreindre les permissions, protéger avec NetworkPolicies, faire du hardening aggressif
+      - Ici : permet d'avoir un exemple de DaemonSet
+  - Config prometheus :
+    - kubernetes_sd_configs : Kubernetes Service Discovery Config. Plutot que de donner une target explicite, on utilise un mécanisme de discovery. Prometheus va découvrir les ressources lui-même sur la base des critères
+      - Il crée des labels temporaires donnant des infos sur ce qu'il a découvert, par exemple __meta_kubernetes_service_label_app, qui contient la valeur du label du service (voir ci-dessous)
+    - relabel_config : détermine la décision de conserver ou non les targets ayant les labels et les valeurs de labels décris
+      - action labelmap : crée un label équivalent à chaque label correspondant à la regex, qui contient la valeur du groupe de capture de la regex
+
 ### Postgresql HA
 - Systeme choisi : Log-Shipping, steaming replication:
   - Le primary envoie en permanance les logs vers les standby, en TCP
@@ -229,7 +241,9 @@ AWS, Azure, GCP
   - operateur : combinaison CRD (Nouvelle ressource perso) + controller, sous forme d'un deployment
   - ici : implémenté avec josdk
     - le controller réconcilie en permanence état observé vers état désiré
+### Misc
 - kubectl wait --for=condition=Ready semble super pratique !
+- Dans un pod -> spec -> container, "port" n'est pas obligatoire 
 
 ### Workflow
 
@@ -259,9 +273,9 @@ AWS, Azure, GCP
   - Monitorer pour déclencher le scaling / prouver qu'il était nécessaire, prouver qu'il est efficace
 
 ## TODO :
-  - Configurer installation ansible de VPA, tester obtention de recommandations de ressources
-  - Installer et tester KEDA HTTP Add-on
-    - Scaler basé sur requêtes http, qui peut scale à zéro
-    - Pour scaler des jobs, HPA ne convient pas, utiliser KEDA ScaledJob
-  - Tester les éléments de sécurité container / pod
-
+  - Créer un autre service read-only dans ha-postgres, type clusterIp, ciblant tous les pods
+  - Créer un HPA pour ha-postgres, avec trigger connexions TCP simultanées
+  - Modifier (si nécessaire) app spring pour utiliser la datasource readonly pour un endpoint
+  - Mettre en place hardening sur pod spring
+  - Mettre en place topologySpread sur pods spring et ha-postgres
+  - Voir s'il est possible d'utiliser kubectl wait (...) dans bootstrap.sh plutot qu'une attente en secondes, arbitraire
