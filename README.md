@@ -279,3 +279,4 @@ AWS, Azure, GCP
   - Mettre en place hardening sur pod spring
   - Mettre en place topologySpread sur pods spring et ha-postgres
   - Voir s'il est possible d'utiliser kubectl wait (...) dans bootstrap.sh plutot qu'une attente en secondes, arbitraire
+  - créer un user
