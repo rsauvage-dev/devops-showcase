@@ -26,14 +26,28 @@ public class AppApplication {
 
         @Override
         public void register(BeanRegistry registry, Environment env) {
-            registry.registerBean(HikariDataSource.class, spec -> spec.supplier(context -> {
+            registry.registerBean("datasource", HikariDataSource.class, spec -> spec.supplier(context -> {
                 var config = new HikariConfig();
                 config.setJdbcUrl("jdbc:postgresql://%s:5432/%s".formatted(env.getRequiredProperty("DATABASE_HOST"), env.getRequiredProperty("DATABASE_NAME")));
                 config.setUsername(env.getRequiredProperty("DATABASE_USER"));
                 config.setPassword(env.getRequiredProperty("DATABASE_PASSWORD"));
+                config.setMaximumPoolSize(5);
+                config.setMinimumIdle(2);
+                config.setIdleTimeout(30_000);
                 return new HikariDataSource(config);
             }));
-            registry.registerBean(NamedParameterJdbcTemplate.class, spec -> spec.supplier(context -> new NamedParameterJdbcTemplate(context.bean(HikariDataSource.class))));
+            registry.registerBean("jdbcTemplate", NamedParameterJdbcTemplate.class, spec -> spec.supplier(context -> new NamedParameterJdbcTemplate(context.bean("datasource", HikariDataSource.class))));
+            registry.registerBean("roDatasource", HikariDataSource.class, spec -> spec.supplier(context -> {
+                var config = new HikariConfig();
+                config.setJdbcUrl("jdbc:postgresql://%s:5432/%s".formatted(env.getRequiredProperty("DATABASE_READONLY_HOST"), env.getRequiredProperty("DATABASE_NAME")));
+                config.setUsername(env.getRequiredProperty("DATABASE_USER"));
+                config.setPassword(env.getRequiredProperty("DATABASE_PASSWORD"));
+                config.setMaximumPoolSize(20);
+                config.setMinimumIdle(5);
+                config.setIdleTimeout(30_000);
+                return new HikariDataSource(config);
+            }));
+            registry.registerBean("roJdbcTemplate", NamedParameterJdbcTemplate.class, spec -> spec.supplier(context -> new NamedParameterJdbcTemplate(context.bean("roDatasource", HikariDataSource.class))));
         }
     }
 

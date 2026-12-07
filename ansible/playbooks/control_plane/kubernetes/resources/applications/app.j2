@@ -70,6 +70,8 @@ spec:
           env:
             - name: DATABASE_HOST
               value: database.database
+            - name: DATABASE_READONLY_HOST
+              value: database-readonly.database
             - name: DATABASE_USER
               value: user
             - name: DATABASE_PASSWORD
@@ -126,3 +128,27 @@ spec:
     name: app
   updatePolicy:
     updateMode: "Off"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: devops-role
+  namespace: app
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: devops-role-binding
+  namespace: app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: devops-role
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: devops-team

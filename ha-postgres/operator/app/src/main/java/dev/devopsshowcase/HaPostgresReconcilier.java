@@ -29,12 +29,14 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
 
     private final StatefulSetDependentResource statefulSetDependentResource;
     private final PrimaryServiceDependentResource primaryServiceDependentResource;
+    private final ReadOnlyServiceDependentResource readOnlyServiceDependentResource;
     private final ConfigMapDependentResource configMapDependentResource;
 
     public HaPostgresReconcilier() {
         this.statefulSetDependentResource = new StatefulSetDependentResource();
         this.primaryServiceDependentResource = new PrimaryServiceDependentResource();
         this.configMapDependentResource = new ConfigMapDependentResource();
+        this.readOnlyServiceDependentResource = new ReadOnlyServiceDependentResource();
     }
 
     @Override
@@ -50,6 +52,7 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
                 this.configMapDependentResource.initEventSource(context),
                 this.statefulSetDependentResource.initEventSource(context),
                 this.primaryServiceDependentResource.initEventSource(context),
+                this.readOnlyServiceDependentResource.initEventSource(context),
                 new InformerEventSource<>(podInformerEventSourceConfiguration)
         );
     }
@@ -75,6 +78,7 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
 
             this.statefulSetDependentResource.reconcile(resource, context);
             this.primaryServiceDependentResource.reconcile(resource, context);
+            this.readOnlyServiceDependentResource.reconcile(resource, context);
             this.configMapDependentResource.reconcile(resource, context, postgresDesiredRoles);
 
             int readyPodsCount = 0;
@@ -145,6 +149,7 @@ public class HaPostgresReconcilier implements Reconciler<HaPostgres>, Cleaner<Ha
         this.statefulSetDependentResource.delete(resource, context);
         this.configMapDependentResource.delete(resource, context);
         this.primaryServiceDependentResource.delete(resource, context);
+        this.readOnlyServiceDependentResource.delete(resource, context);
         return DeleteControl.defaultDelete();
     }
 

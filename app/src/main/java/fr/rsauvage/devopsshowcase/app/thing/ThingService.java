@@ -12,4 +12,8 @@ public class ThingService {
     public List<Thing> findAllThings() {
         return this.thingDao.findAllThings();
     }
+
+    public List<Thing> findAllThingsRo() {
+        return this.thingDao.findAllThingsRo();
+    }
 }

@@ -222,6 +222,62 @@
       ansible.builtin.set_fact:
         kubeadm_join_command: "{{ kubeadm_join_command.stdout }}"
 
+    - name: Check user context
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl config get-contexts user
+      register: user_context_command
+      changed_when: false
+      failed_when: false
+
+    - name: Generate user certificate private key
+      become: false
+      ansible.builtin.command:
+        cmd: openssl genrsa 2048
+      register: user_certificate_private_key_command
+      changed_when: false
+      when: user_context_command.rc != 0
+
+    - name: Generate user certificate signing request
+      become: false
+      ansible.builtin.shell:
+        cmd: openssl req -new -key <(printf '%s\n' "$CERT_KEY" ) -subj="/CN=user/O=devops-team"
+      args:
+        executable: /bin/bash
+      environment:
+        CERT_KEY: "{{ user_certificate_private_key_command.stdout }}"
+      register: user_certificate_signing_request_command
+      changed_when: false
+      when: user_context_command.rc != 0
+
+    - name: Generate user certificate
+      ansible.builtin.shell:
+        cmd: printf '%s\n' "$CSR" | openssl x509 -req -in /dev/stdin -CA /etc/kubernetes/pki/ca.crt -CAkey /etc/kubernetes/pki/ca.key -days 365 -sha256 2> /dev/null
+      args:
+        executable: /bin/bash
+      environment:
+        CSR: "{{ user_certificate_signing_request_command.stdout }}"
+      register: user_certificate_command
+      changed_when: false
+      when: user_context_command.rc != 0
+
+    - name: Create user credentials config
+      become: false
+      ansible.builtin.shell:
+        cmd: kubectl config set-credentials user --client-certificate=<(printf '%s\n' "$CERT") --client-key=<(printf '%s\n' "$CERT_KEY") --embed-certs=true
+      args:
+        executable: /bin/bash
+      environment:
+        CERT: "{{ user_certificate_command.stdout }}"
+        CERT_KEY: "{{ user_certificate_private_key_command.stdout }}"
+      when: user_context_command.rc != 0
+
+    - name: Create user context
+      become: false
+      ansible.builtin.command:
+        cmd: kubectl config set-context user --cluster=kubernetes --user=user --namespace=app
+      when: user_context_command.rc != 0
+
     - name: Generate gateway certificate private key
       ansible.builtin.command:
         cmd: openssl genrsa 2048

@@ -9,6 +9,7 @@ public class StressRouter {
         return RouterFunctions.route()
                 .GET("/api/stress/basic", handler::basic)
                 .GET("/api/stress/sleep", handler::sleep)
+                .GET("/api/stress/database-read-write", handler::databaseReadWrite)
                 .GET("/api/stress/database-read", handler::databaseRead)
                 .build();
     }

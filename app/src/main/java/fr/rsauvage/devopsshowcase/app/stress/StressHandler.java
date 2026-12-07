@@ -7,7 +7,6 @@ import org.springframework.web.servlet.function.ServerResponse;
 public class StressHandler {
     private final ThingService thingService;
 
-
     public StressHandler(ThingService thingService) {
         this.thingService = thingService;
     }
@@ -22,6 +21,10 @@ public class StressHandler {
     }
 
     public ServerResponse databaseRead(ServerRequest request) {
+        return ServerResponse.ok().body(this.thingService.findAllThingsRo());
+    }
+
+    public ServerResponse databaseReadWrite(ServerRequest request) {
         return ServerResponse.ok().body(this.thingService.findAllThings());
     }
 }

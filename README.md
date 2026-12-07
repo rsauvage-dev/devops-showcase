@@ -221,7 +221,21 @@ AWS, Azure, GCP
       - Il crée des labels temporaires donnant des infos sur ce qu'il a découvert, par exemple __meta_kubernetes_service_label_app, qui contient la valeur du label du service (voir ci-dessous)
     - relabel_config : détermine la décision de conserver ou non les targets ayant les labels et les valeurs de labels décris
       - action labelmap : crée un label équivalent à chaque label correspondant à la regex, qui contient la valeur du groupe de capture de la regex
-
+- Utilisateurs et groupes
+  - Utilisateur : certificat X509 avec /CN=nom_user/O=groupe1/O=groupe2...
+  - Doit être signé par une CA (Certification Authority) en laquelle le cluster "fait confiance"
+    - par exemple, au lancement du cluster, --client-ca-file=ca.crt
+  - Rappel : certificat : forcément signé, soit par le certifié lui-même (certificat autosigné), soit par une autorité extérieure (via une signing request)
+    - Autorité externe : elle même authentifiée par un certificat, signé par un autre autorité, etc jusqu'à un root certificate très privé
+  - Pour ajouter un autre CA, concaténer ces derniers dans le fichier pointé par /etc/kubernetes/manifests/kube-apiserver.yaml, --client-ca-file=/etc/kubernetes/pki/ca.crt
+    - Fichier surveillé par le cluster, le modifier provoque sa recréation à chaud
+  - Configurations :
+    - kubectl config set-cluster <nom du cluster> --args (...) : donne les infos d'un cluster utilisable
+    - kubectl config set-credentials <nom du user> --args (...) : donne les infos d'un user utilisable
+    - kubectl config set-context <nom contexte> --cluster=dev-cluster --user=dev-user --namespace=default : crée un contexte ciblant cluster, user et namespace
+    - kubectl use-context <nom contexte> : l'utiliser
+- static pod : pod lancé directement par le kubelet d'un noeud, et non en réponse à une réconciliation habituelle
+  - C'est ce type de pod qui permet de bootstraper un cluster, quand l'api server n'a pas encore démarré
 ### Postgresql HA
 - Systeme choisi : Log-Shipping, steaming replication:
   - Le primary envoie en permanance les logs vers les standby, en TCP
@@ -273,10 +287,7 @@ AWS, Azure, GCP
   - Monitorer pour déclencher le scaling / prouver qu'il était nécessaire, prouver qu'il est efficace
 
 ## TODO :
-  - Créer un autre service read-only dans ha-postgres, type clusterIp, ciblant tous les pods
   - Créer un HPA pour ha-postgres, avec trigger connexions TCP simultanées
-  - Modifier (si nécessaire) app spring pour utiliser la datasource readonly pour un endpoint
   - Mettre en place hardening sur pod spring
   - Mettre en place topologySpread sur pods spring et ha-postgres
   - Voir s'il est possible d'utiliser kubectl wait (...) dans bootstrap.sh plutot qu'une attente en secondes, arbitraire
-  - créer un user
