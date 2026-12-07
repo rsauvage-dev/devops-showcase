@@ -234,6 +234,7 @@ AWS, Azure, GCP
     - kubectl config set-credentials <nom du user> --args (...) : donne les infos d'un user utilisable
     - kubectl config set-context <nom contexte> --cluster=dev-cluster --user=dev-user --namespace=default : crée un contexte ciblant cluster, user et namespace
     - kubectl use-context <nom contexte> : l'utiliser
+  - Groupe : n'existe pas sous forme d'objet kubernetes mais seulement dans les caractéristiques d'un user. Dans RoleBinding, subject de Kind Group
 - static pod : pod lancé directement par le kubelet d'un noeud, et non en réponse à une réconciliation habituelle
   - C'est ce type de pod qui permet de bootstraper un cluster, quand l'api server n'a pas encore démarré
 ### Postgresql HA
