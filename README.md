@@ -237,6 +237,17 @@ AWS, Azure, GCP
   - Groupe : n'existe pas sous forme d'objet kubernetes mais seulement dans les caractéristiques d'un user. Dans RoleBinding, subject de Kind Group
 - static pod : pod lancé directement par le kubelet d'un noeud, et non en réponse à une réconciliation habituelle
   - C'est ce type de pod qui permet de bootstraper un cluster, quand l'api server n'a pas encore démarré
+- PSS : Pod Security Standard
+  - 3 niveaux : privileged (non restreint), baseline (middle ground), restricted (complet). Appliqué par le controleur inclus par défaut "Pod Security Admission"
+    - Privileged : que pour les composants système, monitoring, etc... qui ont vraiment besoin de ça
+    - Baseline : niveau intermédiaire, l'utiliser au minimum sur les applis qui ne supportent pas restricted
+    - Restricted : le standard à viser en prod
+  - 3 modes d'application : enforce (refuse ce qui le viole), audit (log dans les journaux mais autorise), warn (affiche un warning mais autorise)
+  - Pour activer : placer un label sur le namespace (s'applique au namespace entier mais n'expulse pas les pods déjà créés)
+  - stratégie : auditer, corriger, appliquer
+  - Ou appliquer : champ spec.containers.securityContext
+- seccomp : filtre à appels système
+ 
 ### Postgresql HA
 - Systeme choisi : Log-Shipping, steaming replication:
   - Le primary envoie en permanance les logs vers les standby, en TCP
@@ -289,6 +300,6 @@ AWS, Azure, GCP
 
 ## TODO :
   - Créer un HPA pour ha-postgres, avec trigger connexions TCP simultanées
-  - Mettre en place hardening sur pod spring
-  - Mettre en place topologySpread sur pods spring et ha-postgres
+  - Mettre en place hardening sur pod spring - Fait, à tester
+  - Mettre en place topologySpread sur pods spring et ha-postgres - Fait, à tester
   - Voir s'il est possible d'utiliser kubectl wait (...) dans bootstrap.sh plutot qu'une attente en secondes, arbitraire
