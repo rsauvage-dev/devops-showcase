@@ -62,12 +62,12 @@ spec:
     spec:
       topologySpreadConstraints:
         - maxSkew: 1
-        topologyKey: kubernetes.io/hostname
-        whenUnsatisfiable: ScheduleAnyway
-        labelSelector:
-          matchLabels:
-            app: app
-        nodeTaintsPolicy: Honor
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: app
+          nodeTaintsPolicy: Honor
       containers:
         - name: app
           image: registry.devopsshowcase.dev/app:latest
