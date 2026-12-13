@@ -66,7 +66,7 @@ public class StatefulSetDependentResource extends CRUDKubernetesDependentResourc
                             .withTopologyKey("kubernetes.io/hostname")
                             .withWhenUnsatisfiable("ScheduleAnyway")
                             .withNewLabelSelector()
-                                .addToMatchLabels("app", "app")
+                                .addToMatchLabels("app", name)
                             .endLabelSelector()
                             .withNodeAffinityPolicy("Honor")
                         .endTopologySpreadConstraint()

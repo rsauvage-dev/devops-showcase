@@ -36,4 +36,13 @@ public class PrimaryServiceDependentResource extends CRUDKubernetesDependentReso
             .endSpec()
             .build();
     }
+
+
+    @Override
+    protected ResourceID targetSecondaryResourceID(HaPostgres primary, Context<HaPostgres> context) {
+        String name = primary.getMetadata().getName();
+        String namespace = primary.getMetadata().getNamespace();
+
+        return new ResourceID(name, namespace);
+    }
 }

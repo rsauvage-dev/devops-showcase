@@ -6,6 +6,7 @@ import io.fabric8.kubernetes.api.model.ServiceBuilder;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.CRUDKubernetesDependentResource;
 import io.javaoperatorsdk.operator.processing.dependent.kubernetes.KubernetesDependent;
+import io.javaoperatorsdk.operator.processing.event.ResourceID;
 
 import java.util.Map;
 
@@ -33,5 +34,13 @@ public class ReadOnlyServiceDependentResource extends CRUDKubernetesDependentRes
                 .endPort()
             .endSpec()
             .build();
+    }
+
+    @Override
+    protected ResourceID targetSecondaryResourceID(HaPostgres primary, Context<HaPostgres> context) {
+        String name = primary.getMetadata().getName();
+        String namespace = primary.getMetadata().getNamespace();
+
+        return new ResourceID(name + "-readonly", namespace);
     }
 }

@@ -28,16 +28,16 @@ sudo ssh -F "$SCRIPT_DIR/../ssh/config" -N -f -L "443:$(terraform -chdir=$SCRIPT
 
 #sleep 60s
 
-ssh -F "$SCRIPT_DIR/../ssh/config" aws-control-plane kubectl -n registry wait --for=condition=Available statefulset/registry
-
-docker build -t registry.devopsshowcase.dev/app:latest $SCRIPT_DIR/../app
-docker push registry.devopsshowcase.dev/app:latest
 docker build -t registry.devopsshowcase.dev/ha-postgres:latest $SCRIPT_DIR/../ha-postgres/image
-docker push registry.devopsshowcase.dev/ha-postgres:latest
 docker build -t registry.devopsshowcase.dev/ha-postgres-operator:latest $SCRIPT_DIR/../ha-postgres/operator
-docker push registry.devopsshowcase.dev/ha-postgres-operator:latest
+docker build -t registry.devopsshowcase.dev/app:latest $SCRIPT_DIR/../app
 
-sleep 45s
+sudo ssh -F "$SCRIPT_DIR/../ssh/config" aws-control-plae kubectl -n registry wait --for=jsonpath='{.status.readyReplicas}'=1 statefulset/registry --timeout=0s
+
+docker push registry.devopsshowcase.dev/ha-postgres:latest
+docker push registry.devopsshowcase.dev/ha-postgres-operator:latest
+docker push registry.devopsshowcase.dev/app:latest
+
 ssh -F "$SCRIPT_DIR/../ssh/config" aws-control-plane kubectl -n app wait --for=condition=Available deployment/app
 
 curl -vk https://app.devopsshowcase.dev/api/stress/database-read
