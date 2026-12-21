@@ -23,7 +23,7 @@ Projet choisi afin de pratiquer les compétences suivantes :
 - **terraform** : provisionnement et mise en réseau intra-provider des VMs et ressources associées sur Azure, AWS et GCP
   - Ressources utilisées (noms variant selon le provider): VM, VNet & subnets, routes, security groups
 - **ansible** : Configuration des VMs
-  - Utilisation des inventaires dynamiques des providers pour découverte des hosts
+  - Utilisation des plugins d'inventaires dynamiques des providers pour découverte des hosts
 - **wireguard** : Mise en réseau inter-provider des VMs
 - **nftables** : Sécurisation et NAT inter-provider
 - **kubeadm** : Initialisation du cluster Kubernetes
