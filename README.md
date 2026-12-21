@@ -2,58 +2,95 @@
 
 Projet de déploiement automatisé d'un cluster Kubernetes inter-cloud providers.
 
-## Démarche
+## Objectif
 
-- 
+Projet choisi afin de pratiquer les compétences suivantes :
 
-## Outils
+- Provisionnement d'infrastructure cloud par IaC (Infrastructure as Code)
+- Familiarisation avec les principaux cloud providers : Azure, AWS, GCP
+- Automatisation de la configuration de serveurs applicatifs  
+- Orchestration avancée de containers
 
-- Provisionnement de VMs sur Azure, AWS et GCP
-  - VM, Vnet & subnet, routes, NSG
-  - Approche volontairement IaaS, pas de PaaS ou de SaaS
-- Mise en réseau et configuration via Ansible
-  - Inventaire dynamiques Ansible 
-  - Wireguard, nftables
-- Création cluster Kubernetes rassemblant les VMs des différents providers
-  - Kubeadm
-  - Cilium avec eBPF, kube-proxy replacement, 
-- Créations objets Kubernetes
-  - Gateway API
-    - Gateway Class (Cilium Node IPAM), Gateway, HTTP Routes
-  - Deployments
-    - App simple Spring Boot + JDBC
-  - Statefulsets
-    - Registry
-  - DaemonSet
-    - node-exporters
-  - Operators
-    - Operator maison "HA-Postgres" (statefulset avec HA basée sur Log-Shipping, steaming replication)
-    - Fait avec Java Operator SDK
-  - Volumes
-    - PersistentVolume (statique, local) et PVCs
-    - Storage provisioner Rancher.io (dynamique, local-path-provisioner) avec configuration custom
-  - ConfigMaps
-  - Secrets
-  - RBAC
-    - Roles, ClusterRoles & bindings
-    - ServiceAccounts
-  - Network Policies
-  - Monitoring
-    - Prometheus, kube-state-metrics, node-exporter
-  - HPA & VPA (donc Metrics-server) (sur Deployment Spring boot)
-  - KEDA
-    - ScaledObject (sur statefulset de HA-Postgres)
+## Démarche et contraintes
 
-## Sources
-- stephane-robert.info 99% du temps
-- Google
+- Utilisation de ressources cloud d'infrastructure uniquement, sans dépendre des solutions PaaS ou SaaS proposées
+- Apprentissage en profondeur :
+  - Utilisation de Kubeadm pour l'initialisation du cluster, pour qu'aucune étape ne soit abstraite par une implémentation plus haut niveau
+  - Non-utilisation de Helm pour la création des ressources
 
-## En cours
+## Outils utilisés
 
-- Passage épreuves dsoxlab sur https://www.stephane-robert.info/, utilisant que kubectl explain et kubectl api-resources
-  - Deployments, init containers, statefulsets, daemonSet, cronJob
-  - services, gateway,
-  - volumes, PVC, storageClass
-  - configMaps, secrets
-  - kustomize
-- Passage KCNA en cours
+- **terraform** : provisionnement et mise en réseau intra-provider des VMs et ressources associées sur Azure, AWS et GCP
+  - Ressources utilisées (noms variant selon le provider): VM, VNet & subnets, routes, security groups
+- **ansible** : Configuration des VMs
+  - Utilisation des inventaires dynamiques des providers pour découverte des hosts
+- **wireguard** : Mise en réseau inter-provider des VMs
+- **nftables** : Sécurisation et NAT inter-provider
+- **kubeadm** : Initialisation du cluster Kubernetes
+- **Cilium** : Implémentation du CNI du cluster
+  - Configurer pour utiliser eBPF, remplacer kube-proxy et fournir une implémentation de Gateway
+
+## Ressources Kubernetes utilisées
+
+### Réseau
+
+- **Gateway API**
+  - Gateway Class (Cilium Node IPAM), Gateway, HTTP Route
+- **Services**
+  - ClusterIP, headless
+- **NetworkPolicies**
+
+### Applicatif
+
+- **Deployment**
+- **StatefulSet**
+- **DaemonSet**
+
+### Stockage
+
+- **StorageClass**
+- **PersistentVolume**
+- **PersistentVolumeClaim**
+
+### Configuration
+
+- **ConfigMap**
+- **Secret**
+
+### RBAC
+
+- **Role** et **ClusterRole**
+- **RoleBinding** et **ClusterRoleBinding**
+
+### Scaling
+
+- **Horizontal Pod Autoscaler**
+- **Vertical Pod Autoscaler**
+- **KEDA (Kubernetes Event-Driver Autoscaling)**
+
+### Operator
+
+- **Java Operator SDK**
+
+## Outils secondaires
+
+- **Java & Spring boot** : Utilisés pour implémenter l'application servie par le deployment
+- **Registry** : Container registry utilisé pour gérer les images du cluster
+- **PostgresSQL** : SGBD dont l'image est utilisée par l'opérateur *HA-Postgres*
+
+## Sources principales
+
+- https://www.stephane-robert.info
+
+## Extra steps
+
+- Passage des épreuves sur **dsoxlab** proposées https://www.stephane-robert.info/, pour enrichir l'expérience pratique
+  - Notions pratiquées ainsi à ce jour :
+    - Deployments, init containers, statefulsets, daemonSet, cronJob
+    - services, gateway
+    - volumes, PVC, storageClass
+    - configMaps, secrets
+    - kustomize
+- Passage certifications KCNA, CKA, CKAD
+  - KCNA : En cours
+  - CKA & CKAD : Attente de pratique
