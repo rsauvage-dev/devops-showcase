@@ -197,7 +197,6 @@ metadata:
 provisioner: rancher.io/ha-postgres-local-path
 volumeBindingMode: WaitForFirstConsumer
 reclaimPolicy: Delete
-
 ---
 kind: ConfigMap
 apiVersion: v1

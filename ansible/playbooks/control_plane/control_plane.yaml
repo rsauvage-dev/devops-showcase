@@ -183,36 +183,6 @@
         cmd: cilium status --wait
       changed_when: false
 
-    - name: Check hubble cli
-      ansible.builtin.stat:
-        path: /usr/local/bin/hubble
-      register: hubble_cli_bin
-
-    - name: Ensure hubble cli installer is present if hubble cli bin is absent
-      ansible.builtin.copy:
-        src: kubernetes/hubble-cli-install.sh
-        dest: /home/admin/hubble-cli-install.sh
-        owner: "{{ ansible_user }}"
-        group: "{{ ansible_user }}"
-        mode: '0644'
-      when: not hubble_cli_bin.stat.exists
-
-    - name: Install hubble cli bin if hubble cli bin is absent
-      ansible.builtin.command:
-        cmd: bash /home/admin/hubble-cli-install.sh
-      when: not hubble_cli_bin.stat.exists
-
-    - name: Ensure hubble cli installer is absent
-      ansible.builtin.file:
-        path: /home/admin/hubble-cli-install.sh
-        state: absent
-
-    #- name: Enable cilium hubble
-    #  become: false
-    #  ansible.builtin.command:
-    #    cmd: cilium hubble enable
-    #  changed_when: false
-
     - name: Create a new token and print the join command
       ansible.builtin.command:
         cmd: kubeadm token create --ttl 30m --print-join-command
@@ -413,8 +383,8 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
       vars:
-        metrics_exporter_postgres_user_password: "{{ lookup('ansible.builtin.password', '/tmp/metrics-exporter-postgres-user-password length=16') }}"
-        postgres_user_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-user-password length=16') }}"
+        metrics_exporter_postgres_user_password: "{{ lookup('ansible.builtin.password', '/tmp/metrics-exporter-postgres-user-password length=16', chars=['ascii_lowercase', 'digits']) }}"
+        postgres_user_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-user-password length=16', chars=['ascii_lowercase', 'digits']) }}"
 
     - name: Ensure /home/admin/resources/applications/app.yaml exists
       ansible.builtin.template:
@@ -423,7 +393,7 @@
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
       vars:
-        postgres_user_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-user-password length=16') }}"
+        postgres_user_password: "{{ lookup('ansible.builtin.password', '/tmp/postgres-user-password length=16', chars=['ascii_lowercase', 'digits']) }}"
 
     - name: Ensure /home/admin/resources/applications/monitoring.yaml exists
       ansible.builtin.copy:

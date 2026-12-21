@@ -32,14 +32,12 @@ docker build -t registry.devopsshowcase.dev/ha-postgres:latest $SCRIPT_DIR/../ha
 docker build -t registry.devopsshowcase.dev/ha-postgres-operator:latest $SCRIPT_DIR/../ha-postgres/operator
 docker build -t registry.devopsshowcase.dev/app:latest $SCRIPT_DIR/../app
 
-sudo ssh -F "$SCRIPT_DIR/../ssh/config" aws-control-plae kubectl -n registry wait --for=jsonpath='{.status.readyReplicas}'=1 statefulset/registry --timeout=0s
+sudo ssh -F "$SCRIPT_DIR/../ssh/config" aws-control-plane kubectl -n registry wait --for=jsonpath='{.status.readyReplicas}'=1 statefulset/registry --timeout=5m
 
 docker push registry.devopsshowcase.dev/ha-postgres:latest
 docker push registry.devopsshowcase.dev/ha-postgres-operator:latest
 docker push registry.devopsshowcase.dev/app:latest
 
-ssh -F "$SCRIPT_DIR/../ssh/config" aws-control-plane kubectl -n app wait --for=condition=Available deployment/app
+ssh -F "$SCRIPT_DIR/../ssh/config" aws-control-plane kubectl -n app wait --for=condition=Available deployment/app --timeout=5m
 
 curl -vk https://app.devopsshowcase.dev/api/stress/database-read
-
-# while true; do curl -k https://app.devopsshowcase.dev/api/stress/database-read > /dev/null 2>&1; done
