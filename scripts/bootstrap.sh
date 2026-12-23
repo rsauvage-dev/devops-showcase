@@ -40,4 +40,4 @@ docker push registry.devopsshowcase.dev/app:latest
 
 ssh -F "$SCRIPT_DIR/../ssh/config" aws-control-plane kubectl -n app wait --for=condition=Available deployment/app --timeout=5m
 
-curl -vk https://app.devopsshowcase.dev/api/stress/database-read
+curl -k https://app.devopsshowcase.dev/api/stress/database-read
